@@ -8,8 +8,8 @@ import { RedisModule } from 'src/core/config/redis/redis.module';
 import { JournalModule } from 'src/modules/journal/journal.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
-import { LoggerModule } from 'nestjs-pino';
-import { Request } from 'express';
+// import { LoggerModule } from 'nestjs-pino';
+// import { Request } from 'express';
 import { EntryAnalysisModule } from 'src/modules/entry-analysis/entry-analysis.module';
 import { ChatModule } from 'src/modules/chat/chat.module';
 import { HealthController } from 'src/health/db-connect';
@@ -48,14 +48,14 @@ import { HealthController } from 'src/health/db-connect';
       isGlobal: true,
     }),
 
-    // ThrottlerModule.forRoot({
-    //   throttlers: [
-    //     {
-    //       ttl: 60_000,
-    //       limit: 100
-    //     }
-    //   ]
-    // }),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60_000,
+          limit: 100
+        }
+      ]
+    }),
 
 
     PrismaModule,
@@ -71,10 +71,10 @@ import { HealthController } from 'src/health/db-connect';
   ],
   controllers: [AppController, HealthController],
   providers: [
-    // {
-    //   provide: APP_GUARD,
-    //   useClass: ThrottlerGuard
-    // },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard
+    },
     AppService
   ],
 })

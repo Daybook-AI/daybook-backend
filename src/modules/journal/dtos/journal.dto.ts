@@ -4,7 +4,6 @@ import {
     IsIn,
     IsInt,
     IsNotEmpty,
-    IsNumber,
     IsObject,
     IsOptional,
     IsString,

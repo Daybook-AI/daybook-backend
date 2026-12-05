@@ -1,4 +1,3 @@
-import type { User } from "generated/prisma/browser";
 import type { IResponse } from "src/core/common/interface";
 import { IClientUserResponse } from "src/core/interfaces/user.interface";
 import type { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from "src/modules/auth/dtos/auth.dto";

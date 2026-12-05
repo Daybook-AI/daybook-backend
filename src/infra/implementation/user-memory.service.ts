@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { Journal } from "generated/prisma/browser";
-import { UserMemoryProfile } from "generated/prisma/client";
 import { IUserMemoryProfileRepository } from "src/core/repositories/interface/user-memory-repo.interface";
 import { USER_MEMORY_PROFILE_REPOSITORY } from "src/core/tokens/repository.token";
 import { extractTextFromJournal } from "src/core/utility/implementation/journal-text-extractor";
