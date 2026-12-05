@@ -29,7 +29,7 @@ export class RedisService {
 
     async get(
         key: string,
-    ): Promise<string | null> {
+    ): Promise<string | number | null> {
         return this.redis.get(key);
     }
 

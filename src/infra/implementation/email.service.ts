@@ -9,7 +9,7 @@ export class EmailService implements IEmailService {
         private readonly _emailUtility: IEmailUtility,
     ) { }
 
-    async sendOtp(email: string, otp: string,): Promise<void> {
+    async sendOtp(email: string, otp: string): Promise<void> {
         await this._emailUtility.sendEmail({
             to: email,
             subject: 'Your verification code',
@@ -57,4 +57,30 @@ If you did not request this code, you can ignore this email.
             `,
         });
     }
-}
+
+    async sendPasswordResetEmail(
+        email: string,
+        resetUrl: string
+    ): Promise<void> {
+        await this._emailUtility.sendEmail({
+            to: email,
+            subject: 'Password Reset Request',
+            html: `
+            <h2>Password Reset</h2>
+            <p>We received a request to reset your password.</p>
+            <p>
+                <a href="${resetUrl}">
+                    Reset Password
+                </a>
+            </p>
+            <p>This link expires in 15 minutes.</p>
+            <p>If you didn't request this, you can ignore this email.</p>
+        `,
+            text: `
+            We received a request to reset your password.
+            Reset your password using this link: ${resetUrl}
+            This link expires in 15 minutes.
+        `
+        });
+    }
+} 

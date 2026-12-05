@@ -48,14 +48,14 @@ import { HealthController } from 'src/health/db-connect';
       isGlobal: true,
     }),
 
-    ThrottlerModule.forRoot({
-      throttlers: [
-        {
-          ttl: 60_000,
-          limit: 100
-        }
-      ]
-    }),
+    // ThrottlerModule.forRoot({
+    //   throttlers: [
+    //     {
+    //       ttl: 60_000,
+    //       limit: 100
+    //     }
+    //   ]
+    // }),
 
 
     PrismaModule,
@@ -71,10 +71,10 @@ import { HealthController } from 'src/health/db-connect';
   ],
   controllers: [AppController, HealthController],
   providers: [
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard
-    },
+    // {
+    //   provide: APP_GUARD,
+    //   useClass: ThrottlerGuard
+    // },
     AppService
   ],
 })

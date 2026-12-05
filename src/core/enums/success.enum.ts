@@ -4,6 +4,8 @@ export enum SuccessMessagesEnum {
     OtpVerified = 'Your otp has been verified successfully',
     LoginSuccess = 'Login success',
     LogoutSuccess = 'logout success',
+    ResetLinkSuccess = 'We have sent a password reset link.',
+    PasswordChangeSuccess = 'Your password has been changed successfully. You can now sign in with your new password.',
 
     NewAccessToken = 'New Access token created',
 

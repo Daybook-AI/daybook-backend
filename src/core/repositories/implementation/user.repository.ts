@@ -26,4 +26,11 @@ export class UserRepository implements IUserRepository {
         });
     }
 
+    async updatePasswordById(userId: number, passwordHash: string,): Promise<User | null> {
+        return this._prisma.user.update({
+            where: { id: userId },
+            data: { password: passwordHash }
+        });
+    }
+
 }
