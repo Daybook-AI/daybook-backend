@@ -171,14 +171,7 @@ export class ChatService implements IChatService {
         };
     }
 
-    async sendMessage(
-        userId: number,
-        content: string,
-        conversationId: number | null,
-    ): Promise<IApiResponse<{
-        conversation: ChatConversation;
-        messages: ChatMessage[];
-    }>> {
+    async sendMessage(userId: number, content: string, conversationId: number | null,): Promise<IApiResponse<{ conversation: ChatConversation; messages: ChatMessage[]; }>> {
 
         if (
             !Number.isInteger(userId) ||
@@ -199,7 +192,6 @@ export class ChatService implements IChatService {
             );
         }
 
-
         const conversation = conversationId !== null
             ? await this._chatConversationRepository.findByIdAndUserId(
                 conversationId,
@@ -213,7 +205,6 @@ export class ChatService implements IChatService {
                 ErrorMessagesEnum.ConversationNotFound,
             );
         }
-
 
         const userMessage =
             await this._chatMessageRepository.create(
