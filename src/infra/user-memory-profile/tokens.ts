@@ -1,0 +1,1 @@
+export const USER_MEMORY_SERVICE = Symbol('USER_MEMORY_SERVICE');

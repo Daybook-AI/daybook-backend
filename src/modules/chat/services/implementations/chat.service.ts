@@ -1,10 +1,4 @@
-import {
-    BadRequestException,
-    Inject,
-    Injectable,
-    Logger,
-    NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException, } from '@nestjs/common';
 
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { ChatRole } from 'generated/prisma/enums';
@@ -16,28 +10,36 @@ import { SuccessMessagesEnum } from 'src/core/enums/success.enum';
 import { IChatConversationRepository } from 'src/core/repositories/interface/chat-conversation-repo.interface';
 import { IChatMessageRepository } from 'src/core/repositories/interface/chat-message-repo.interface';
 
-import {
-    CHAT_CONVERSATION_REPOSITORY,
-    CHAT_MESSAGE_REPOSITORY,
-} from 'src/core/tokens/repository.token';
+import { CHAT_CONVERSATION_REPOSITORY, CHAT_MESSAGE_REPOSITORY, } from 'src/core/tokens/repository.token';
 
 import { IAITextGenerator } from 'src/infra/ai/interfaces/ai-text-generator.interface';
 import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
 
 import { CHAT_SYSTEM_PROMPT } from 'src/infra/ai/prompts/chat-system.prompt';
 
-import { ConversationSummaryService } from './conversation-summary.service';
 import { IChatService } from 'src/modules/chat/services/interfaces/chat-service.interface';
+import { ConfigService } from '@nestjs/config';
+import { IUserMemoryService } from 'src/infra/user-memory-profile/user-memory-service.interface';
+import { USER_MEMORY_SERVICE } from 'src/infra/user-memory-profile/tokens';
+import { TAG_CACHE_SERVICE } from 'src/infra/tag-cache/tokens';
+import { ITagCacheService } from 'src/infra/tag-cache/tag-cache.interface';
+import { TAG_EXTRACTION_PROMPT } from 'src/infra/ai/prompts/extract-tags.prompt';
+import { IAIMessage } from 'src/infra/ai/interfaces/ai-completion.types';
+import { CONVERSATION_SUMMARY_SERVICE, ENTRY_ANALYSIS_SERVICE } from 'src/core/tokens/service.token';
+import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
+import { ANALYSIS_THEMES } from 'src/core/common/analysis-taxonamy';
+import { IConversationSummaryService } from 'src/modules/chat/services/interfaces/conversation-summary-service.interface';
 
-
-const CHAT_HISTORY_LIMIT = 20;
 
 @Injectable()
 export class ChatService implements IChatService {
 
     private readonly logger = new Logger(ChatService.name);
 
+    private readonly CHAT_HISTORY_LIMIT: number;
+
     constructor(
+        private readonly _configService: ConfigService,
 
         @Inject(CHAT_CONVERSATION_REPOSITORY)
         private readonly _chatConversationRepository: IChatConversationRepository,
@@ -45,9 +47,18 @@ export class ChatService implements IChatService {
         private readonly _chatMessageRepository: IChatMessageRepository,
         @Inject(AI_TEXT_GENERATOR)
         private readonly _aiTextGenerator: IAITextGenerator,
-        private readonly _conversationSummaryService: ConversationSummaryService,
+        @Inject(CONVERSATION_SUMMARY_SERVICE)
+        private readonly _conversationSummaryService: IConversationSummaryService,
+        @Inject(USER_MEMORY_SERVICE)
+        private readonly _userMemoryService: IUserMemoryService,
+        @Inject(TAG_CACHE_SERVICE)
+        private readonly _tagCacheService: ITagCacheService,
+        @Inject(ENTRY_ANALYSIS_SERVICE)
+        private readonly _entryAnalysisService: IEntryAnalysisService,
 
-    ) { }
+    ) {
+        this.CHAT_HISTORY_LIMIT = Number(this._configService.get('CHAT_HISTORY_LIMIT')) ?? 20;
+    }
 
 
     async getConversations(userId: number): Promise<IApiResponse<ChatConversation[]>> {
@@ -171,7 +182,14 @@ export class ChatService implements IChatService {
         };
     }
 
-    async sendMessage(userId: number, content: string, conversationId: number | null,): Promise<IApiResponse<{ conversation: ChatConversation; messages: ChatMessage[]; }>> {
+    async sendMessage(
+        userId: number,
+        content: string,
+        conversationId: number | null,
+    ): Promise<IApiResponse<{
+        conversation: ChatConversation;
+        messages: ChatMessage[];
+    }>> {
 
         if (
             !Number.isInteger(userId) ||
@@ -183,22 +201,18 @@ export class ChatService implements IChatService {
             );
         }
 
+        const parsedConversationId = conversationId !== null ? Number(conversationId) : null;
+
         if (
             conversationId !== null &&
-            (!Number.isInteger(conversationId) || conversationId <= 0)
+            !Number.isInteger(parsedConversationId)
         ) {
-            throw new BadRequestException(
-                'Invalid conversation ID.',
-            );
+            throw new BadRequestException(ErrorMessagesEnum.ConversationNotFound);
         }
 
         const conversation = conversationId !== null
-            ? await this._chatConversationRepository.findByIdAndUserId(
-                conversationId,
-                userId,
-            )
-            : await this._chatConversationRepository.create(userId);
-
+            ? await this._chatConversationRepository.findByIdAndUserId(conversationId, userId,)
+            : await this._chatConversationRepository.create(userId, 'New Chat');
 
         if (!conversation) {
             throw new NotFoundException(
@@ -206,127 +220,94 @@ export class ChatService implements IChatService {
             );
         }
 
-        const userMessage =
-            await this._chatMessageRepository.create(
-                conversation.id,
-                ChatRole.USER,
-                content.trim(),
-            );
+        const userMessage = await this._chatMessageRepository.create(
+            conversation.id,
+            ChatRole.USER,
+            content.trim(),
+        );
 
-        const recentMessages =
-            await this._chatMessageRepository.findRecentByConversationId(
-                conversation.id,
-                CHAT_HISTORY_LIMIT,
-            );
+        const recentMessages = await this._chatMessageRepository.findRecentByConversationId(
+            conversation.id,
+            this.CHAT_HISTORY_LIMIT,
+        );
 
         // Reverse to restore chronological order.
-        const history = recentMessages.reverse();
-        const shouldGenerateTitle =
-            history.length === 1 &&
-            history[0].id === userMessage.id &&
-            conversation.title === 'New Chat';
+        const history = recentMessages
+            .map(msg => ({
+                role: msg.role,
+                content: msg.content,
+                date: msg.createdAt.toISOString()
+            }))
+            .reverse();
 
-        const systemPrompt = conversation.summary
-            ? `${CHAT_SYSTEM_PROMPT}
+        const userMemoryFacts = await this._userMemoryService.getAllFacts(userId) ?? [];
 
-CONVERSATION MEMORY:
+        const tagsFromLastMessage = await this._generateTagsCurrentForMessage(userMessage.content);
+        await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
 
-The following is a summary of important information
-from earlier parts of this conversation.
+        const releventJournalEnrties = await this._getJournalContext(userId, tagsFromLastMessage) ?? [];
 
-Use it to maintain continuity.
+        const conversationSummary = conversation.summary ?? '';
 
-${conversation.summary}
+        const prompt = CHAT_SYSTEM_PROMPT
+            .replace('{recent_messages}', JSON.stringify(history))
+            .replace('{conversation_summary}', JSON.stringify(conversationSummary))
+            .replace('{user_memory}', JSON.stringify(userMemoryFacts))
+            .replace('{journal_context}', JSON.stringify(releventJournalEnrties))
+            .replace('{current_conversation_title}', JSON.stringify(conversation.title));
 
-END OF CONVERSATION MEMORY.`
-            : CHAT_SYSTEM_PROMPT;
-
-
-        const replyPromise = this._aiTextGenerator.generate({
-
+        const response = await this._aiTextGenerator.generate({
             messages: [
-
                 {
                     role: 'system',
-                    content: systemPrompt,
+                    content: prompt,
                 },
-
-                ...history.map((message) => ({
-                    role: message.role === ChatRole.USER
-                        ? 'user' as const
-                        : 'assistant' as const,
-
-                    content: message.content,
-                })),
-
+                {
+                    role: 'user',
+                    content: userMessage.content.toString()
+                }
             ],
-
             options: {
-                temperature: 0.3,
+                temperature: 0.7,
                 maxTokens: 1_000,
             },
-
         });
 
-        const titlePromise = shouldGenerateTitle
-            ? this.generateConversationTitle(content).catch((error: unknown) => {
-                this.logger.warn(
-                    `Could not generate title for conversation ${conversation.id}: ` +
-                    `${error instanceof Error ? error.name : 'UnknownError'}`,
-                );
-                return this.createFallbackTitle(content);
-            })
-            : Promise.resolve(conversation.title);
+        const parsedResponse = JSON.parse(response.content);
 
-        const [reply, generatedTitle] = await Promise.all([
-            replyPromise,
-            titlePromise,
-        ]);
+        if (!parsedResponse?.message?.trim()) {
+            throw new BadRequestException('AI Response has no message body.');
+        }
 
-        const assistantMessage =
+        const title = parsedResponse.title
+            ? parsedResponse.title
+                .split(/\r?\n/, 1)[0]
+                .trim()
+                .replace(/^["'“”]+|["'“”]+$/g, '')
+                .slice(0, 60)
+                .trim()
+            : conversation.title;
+
+        const [assistantMessage, updatedConversation] = await Promise.all([
             await this._chatMessageRepository.create(
                 conversation.id,
                 ChatRole.ASSISTANT,
-                reply.content.trim(),
-            );
-
-        if (shouldGenerateTitle) {
-            await this._chatConversationRepository.rename(
+                parsedResponse.message.trim(),
+            ),
+            await this._chatConversationRepository.updateById(
                 conversation.id,
-                generatedTitle,
-            );
-        }
-
-        await this._chatConversationRepository.updateActivity(
-            conversation.id,
-        );
-
-        try {
-
-            await this._conversationSummaryService.updateSummary(
-                conversation.id,
-            );
-
-        } catch (error: unknown) {
-
-            this.logger.warn(
-                `Could not update summary for conversation ${conversation.id}: ` +
-                `${error instanceof Error ? error.name : 'UnknownError'}`,
-            );
-
-        }
-
-        const updatedConversation =
-            await this._chatConversationRepository.findByIdAndUserId(
-                conversation.id,
-                userId,
-            );
+                { title }
+            )
+        ]);
 
         if (!updatedConversation) {
             throw new NotFoundException(
                 ErrorMessagesEnum.ConversationNotFound,
             );
         }
+
+        this._conversationSummaryService.updateSummary(conversation.id)
+            .catch(err => console.log('Failed to update conversation summary', err));
 
         return {
             status: 'success',
@@ -341,41 +322,42 @@ END OF CONVERSATION MEMORY.`
         };
     }
 
-    private async generateConversationTitle(message: string): Promise<string> {
-        const response = await this._aiTextGenerator.generate({
-            messages: [
-                {
-                    role: 'system',
-                    content:
-                        'Create a concise, specific title for a personal chat based on the user message. ' +
-                        'Use 2 to 6 words. Return only the title, with no quotes or explanation.',
-                },
-                {
-                    role: 'user',
-                    content: message,
-                },
-            ],
-            options: {
-                temperature: 0.2,
-                maxTokens: 32,
+    private async _generateTagsCurrentForMessage(text: string): Promise<string[]> {
+        const prompt = TAG_EXTRACTION_PROMPT
+            .replace('{theme_taxonomy}', JSON.stringify(ANALYSIS_THEMES))
+
+        const messages: IAIMessage[] = [
+            {
+                role: 'system',
+                content: prompt
             },
-        });
+            {
+                role: 'user',
+                content: text
+            }
+        ];
 
-        const title = response.content
-            .split(/\r?\n/, 1)[0]
-            .trim()
-            .replace(/^["'“”]+|["'“”]+$/g, '')
-            .slice(0, 60)
-            .trim();
+        try {
+            const response = await this._aiTextGenerator.generate({
+                messages,
+                options: { temperature: 0.3, maxTokens: 300 }
+            });
 
-        return title || this.createFallbackTitle(message);
+            return JSON.parse(response.content);
+        } catch (error) {
+            console.log(error)
+            throw error;
+        }
     }
 
-    private createFallbackTitle(message: string): string {
-        const normalized = message.replace(/\s+/g, ' ').trim();
-
-        return normalized.length > 60
-            ? `${normalized.slice(0, 57).trimEnd()}...`
-            : normalized;
+    private async _getJournalContext(userId: number, tags: string[]) {
+        const matchedJournalEntries = await this._entryAnalysisService.getEntryAnalysisByTagsandUserId(userId, tags);
+        return matchedJournalEntries.map(entries => ({
+            date: entries.createdAt.toISOString().split('T')[0],
+            summary: entries.summary,
+            themes: entries.themes,
+            emotionalTone: entries.emotionalTone,
+            reflection: entries.reflection,
+        }))
     }
 }

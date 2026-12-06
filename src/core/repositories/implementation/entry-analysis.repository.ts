@@ -29,4 +29,21 @@ export class EntryAnalysisRepository implements IEntryAnalysisReposiotry {
             },
         });
     }
+
+    async findMatchingTagsByUserId(userId: number, tags: string[]): Promise<EntryAnalysis[]> {
+        return this._prisma.entryAnalysis.findMany({
+            where: {
+                journal: {
+                    userId,
+                    isDeleted: false
+                },
+                OR: [
+                    { themes: { hasSome: tags } },
+                    { emotionalTone: { hasSome: tags } },
+                    { journal: { tags: { hasSome: tags } } },
+                    { journal: { mood: { in: tags } } },
+                ]
+            }
+        })
+    }
 }

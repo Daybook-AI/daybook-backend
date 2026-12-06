@@ -20,4 +20,7 @@ export interface IAICompletionResult {
     model: string;
     inputTokens?: number;
     outputTokens?: number;
+    usage?: {
+        totalTokens?: number
+    }
 }

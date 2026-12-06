@@ -5,8 +5,8 @@ import { SuccessMessagesEnum } from 'src/core/enums/success.enum';
 import { ICreateJournalData, IJournalClientResponse, IJournalDocument, IJournalFilters } from 'src/core/interfaces/journal.interface';
 import { IJournalRepository } from 'src/core/repositories/interface/journal-repo.interface';
 import { JOURNAL_REPOSITORY } from 'src/core/tokens/repository.token';
-import { USER_MEMORY_SERVICE } from 'src/core/tokens/service.token';
-import { IUserMemoryService } from 'src/infra/interface/user-memory-service.interface';
+import { USER_MEMORY_SERVICE } from 'src/infra/user-memory-profile/tokens';
+import { IUserMemoryService } from 'src/infra/user-memory-profile/user-memory-service.interface';
 import { JournalPayloadDto, JournalQueryDto } from 'src/modules/journal/dtos/journal.dto';
 import { IJournalService } from 'src/modules/journal/services/interfaces/journal-service.interface';
 

@@ -7,7 +7,7 @@ import { IAIMessage } from "src/infra/ai/interfaces/ai-completion.types";
 import { IAITextGenerator } from "src/infra/ai/interfaces/ai-text-generator.interface";
 import { EXTRACT_AND_MERGE_FACTS_PROMPT } from "src/infra/ai/prompts/extract-journal-content.prompt";
 import { AI_TEXT_GENERATOR } from "src/infra/ai/tokens/ai.tokens";
-import { IUserMemoryService } from "src/infra/interface/user-memory-service.interface";
+import { IUserMemoryService } from "src/infra/user-memory-profile/user-memory-service.interface";
 
 @Injectable()
 export class UserMemoryService implements IUserMemoryService {

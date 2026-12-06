@@ -11,6 +11,7 @@ import { createContentHash } from 'src/core/utility/implementation/content-hash'
 import { IAITextGenerator } from 'src/infra/ai/interfaces/ai-text-generator.interface';
 import { ENTRY_ANALYSIS_SYSTEM_PROMPT } from 'src/infra/ai/prompts/entry-analysis.prompt';
 import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
+import { ANALYSIS_THEMES, EMOTIONAL_TONES } from 'src/core/common/analysis-taxonamy';
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
 
 
@@ -70,11 +71,15 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             };
         }
 
+        const prompt = ENTRY_ANALYSIS_SYSTEM_PROMPT
+            .replace('{theme_taxonomy}', JSON.stringify(ANALYSIS_THEMES))
+            .replace('{emotional_tone_taxonomy}', JSON.stringify(EMOTIONAL_TONES));
+
         const result = await this._aiTextGenerator.generate({
             messages: [
                 {
                     role: 'system',
-                    content: ENTRY_ANALYSIS_SYSTEM_PROMPT,
+                    content: prompt,
                 },
                 {
                     role: 'user',
@@ -113,6 +118,10 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             message: 'Analysis generated successfully',
             data: getEntryAnalysisResponse(savedAnalysis),
         };
+    }
+
+    async getEntryAnalysisByTagsandUserId(userId: number, tags: string[]): Promise<IEntryAnalysis[]> {
+        return await this._entryAnalysisRepository.findMatchingTagsByUserId(userId, tags);
     }
 
     private _extractJournalText(content: JournalContentType | null | undefined): string {

@@ -31,5 +31,7 @@ export interface IChatConversationRepository {
         throughMessageId: number,
     ): Promise<boolean>;
 
+    updateById(id: number, updateData: Partial<ChatConversation>): Promise<ChatConversation | null>;
+
     delete(id: number): Promise<ChatConversation>;
 }

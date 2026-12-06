@@ -111,4 +111,11 @@ export class ChatConversationRepository
             where: { id },
         });
     }
+
+    async updateById(id: number, updateData: Partial<ChatConversation>): Promise<ChatConversation | null> {
+        return this._prisma.chatConversation.update({
+            where:{id},
+            data:updateData
+        });
+    }
 }
