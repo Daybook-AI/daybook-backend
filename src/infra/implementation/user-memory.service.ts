@@ -38,9 +38,12 @@ export class UserMemoryService implements IUserMemoryService {
         }
     }
 
-    private async _extractAndMergeFacts(prompt: string): Promise<string[]> {
-        this.logger.debug(`Prompt: ${prompt}`);
+    async getAllFacts(userId: number): Promise<string[]> {
+        const userMemoryProfile = await this._userMemoryProfileRepository.getUserMemoryProfileById(userId);
+        return userMemoryProfile?.facts ?? [];
+    }
 
+    private async _extractAndMergeFacts(prompt: string): Promise<string[]> {
         const messages: IAIMessage[] = [
             {
                 role: 'system',
@@ -52,8 +55,6 @@ export class UserMemoryService implements IUserMemoryService {
             messages,
             options: { temperature: 0.1, maxTokens: 800 }
         });
-
-        this.logger.debug(`AI response: ${response.content}`);
 
         try {
             return this._parseFactsResponse(response.content);
