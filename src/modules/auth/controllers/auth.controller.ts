@@ -5,7 +5,7 @@ import { AccessTokenGuard } from 'src/core/guards/access-token.guard';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
 import { Public } from 'src/core/decorators/public.decorator';
 
-import type { Request, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import type { IResponse } from 'src/core/common/interface';
 import type { IAuthService } from 'src/modules/auth/services/interface/auth-service.interface';
 import type { IClientUserResponse } from 'src/core/interfaces/user.interface';
@@ -22,20 +22,12 @@ export class AuthController {
         private readonly _authService: IAuthService
     ) { }
 
-    private _cookieOptions() {
+    private _cookieOptions(): CookieOptions {
         const isProduction = process.env.NODE_ENV === 'production';
-        const configuredSameSite = process.env.COOKIE_SAME_SITE ?? 'strict';
-        if (!['strict', 'lax', 'none'].includes(configuredSameSite)) {
-            throw new Error('COOKIE_SAME_SITE must be strict, lax, or none');
-        }
-        if (configuredSameSite === 'none' && !isProduction) {
-            throw new Error('COOKIE_SAME_SITE=none requires production HTTPS');
-        }
-
         return {
             httpOnly: true,
             secure: isProduction,
-            sameSite: configuredSameSite as 'strict' | 'lax' | 'none',
+            sameSite: isProduction ? 'strict' : 'lax',
             path: '/',
         };
     }
@@ -45,8 +37,8 @@ export class AuthController {
         const { token: refresh, jti } = await this._authService.generateRefreshTokenWithJti(id, email);
         const access = this._authService.generateAccessToken(id, email, jti);
 
-        res.cookie(AppConstants.accessTokenName, access, options);
-        res.cookie(AppConstants.refreshTokenName, refresh, options);
+        res.cookie(AppConstants.accessTokenName, access, { ...options, maxAge: 15 * 60 * 1000 });
+        res.cookie(AppConstants.refreshTokenName, refresh, { ...options, maxAge: 7 * 24 * 60 * 60 * 1000 });
     }
 
     @Public()
@@ -145,8 +137,8 @@ export class AuthController {
         const tokens = await this._authService.refreshAccessToken(refreshToken);
         const options = this._cookieOptions();
 
-        res.cookie(AppConstants.accessTokenName, tokens.accessToken, options);
-        res.cookie(AppConstants.refreshTokenName, tokens.refreshToken, options);
+        res.cookie(AppConstants.accessTokenName, tokens.accessToken, { ...options, maxAge: 15 * 60 * 1000 });
+        res.cookie(AppConstants.refreshTokenName, tokens.refreshToken, { ...options, maxAge: 7 * 24 * 60 * 60 * 1000 });
 
         return {
             status: 'success',
