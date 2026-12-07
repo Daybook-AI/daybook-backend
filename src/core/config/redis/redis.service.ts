@@ -27,10 +27,10 @@ export class RedisService {
         return this.redis.set(key, value);
     }
 
-    async get(
+    async get<T>(
         key: string,
-    ): Promise<string | null> {
-        return this.redis.get(key);
+    ): Promise<T | null> {
+        return this.redis.get(key) as T;
     }
 
     async del(
@@ -62,4 +62,17 @@ export class RedisService {
     ): Promise<number> {
         return this.redis.exists(key);
     }
+
+    async ping(): Promise<void> {
+        await this.redis.ping();
+    }
+
+    async setEx(
+        key: string,
+        ttl: number,
+        value: string,
+    ): Promise<void> {
+        await this.redis.setex(key, ttl, value);
+    }
+
 }

@@ -1,7 +1,6 @@
-import type { User } from "generated/prisma/browser";
 import type { IResponse } from "src/core/common/interface";
 import { IClientUserResponse } from "src/core/interfaces/user.interface";
-import type { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from "src/modules/auth/dtos/register.dto";
+import type { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from "src/modules/auth/dtos/auth.dto";
 
 export interface IAuthService {
     registerAccount(registerPayload: RegisterPayloadDto): Promise<IResponse<IClientUserResponse>>;
@@ -18,5 +17,6 @@ export interface IAuthService {
 
     generateAccessToken(id: number, email: string, sessionId: string): string;
     refreshAccessToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }>;
-
+    generatePasswordResetToken(email: string): Promise<void>;
+    changePassword(password: string, token: string): Promise<boolean>;
 }

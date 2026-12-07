@@ -23,6 +23,6 @@ import { JournalModule } from 'src/modules/journal/journal.module';
             useExisting: EntryAnalysisRepository
         }
     ],
-    exports: []
+    exports: [ENTRY_ANALYSIS_SERVICE]
 })
 export class EntryAnalysisModule { }

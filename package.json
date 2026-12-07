@@ -8,6 +8,7 @@
   "type": "commonjs",
   "scripts": {
     "build": "nest build",
+    "prisma:generate": "pnpm exec prisma generate",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -71,6 +72,8 @@
     "eslint-plugin-prettier": "^5.2.2",
     "globals": "^16.0.0",
     "jest": "^30.0.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "prettier": "^3.4.2",
     "prisma": "^7.10.0",
     "source-map-support": "^0.5.21",

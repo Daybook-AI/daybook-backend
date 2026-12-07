@@ -42,3 +42,9 @@ export class OtpVerifyPayloadDto extends EmailDto {
 }
 
 export class LoginPayloadDto extends IntersectionType(EmailDto, PasswordDto) { }
+
+export class ChangePasswordDto extends PasswordDto {
+    @IsString()
+    @IsNotEmpty()
+    token!: string;
+}

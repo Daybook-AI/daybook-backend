@@ -1,11 +1,12 @@
-import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, InternalServerErrorException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
 import { USER_REPOSITORY } from 'src/core/tokens/repository.token';
 import { ACCESS_TOKEN_UTILITY, HASH_UTILITY, REFRESH_TOKEN_UTILITY } from 'src/core/tokens/utility.token';
 import { SuccessMessagesEnum } from 'src/core/enums/success.enum';
 import { EMAIL_SERVICE, OTP_SERVICE } from 'src/core/tokens/service.token';
-import { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from 'src/modules/auth/dtos/register.dto';
+import { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from 'src/modules/auth/dtos/auth.dto';
 import { RedisService } from 'src/core/config/redis/redis.service';
+import crypto from 'node:crypto';
 
 import type { IClientUserResponse } from 'src/core/interfaces/user.interface';
 import type { IHashUtility } from 'src/core/utility/interface/hash-utility.interface';
@@ -15,11 +16,13 @@ import type { IUserRepository } from 'src/core/repositories/interface/user-repo.
 import type { IAccessTokenUtility, IRefreshTokenUtility } from 'src/core/utility/interface/jwt-utility.interface';
 import type { IEmailService } from 'src/infra/interface/email-service.interface';
 import type { IOtpService } from 'src/infra/interface/otp-service.interface';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthService implements IAuthService {
     constructor(
         private readonly _redisService: RedisService,
+        private readonly _configService: ConfigService,
 
         @Inject(USER_REPOSITORY)
         private readonly _userRepository: IUserRepository,
@@ -33,8 +36,6 @@ export class AuthService implements IAuthService {
         private readonly _emailService: IEmailService,
         @Inject(OTP_SERVICE)
         private readonly _otpService: IOtpService,
-
-
     ) { }
 
     generateAccessToken(id: number, email: string, sessionId: string): string {
@@ -209,5 +210,79 @@ export class AuthService implements IAuthService {
         }
 
         await this._redisService.del(`refresh:${payload.jti}`);
+    }
+
+    async generatePasswordResetToken(email: string): Promise<void> {
+        const user = await this._userRepository.findByEmail(email);
+
+        if (!user) {
+            throw new NotFoundException(ErrorMessagesEnum.EmailNotExist);
+        }
+
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        const hashedToken = crypto
+            .createHash('sha256')
+            .update(resetToken)
+            .digest('hex');
+
+        try {
+            await this._redisService.set(
+                `forgotPassword:${hashedToken}`,
+                user.id.toString(),
+                900
+            );
+        } catch {
+            throw new InternalServerErrorException(ErrorMessagesEnum.ResetLinkFailed);
+        }
+
+        const frontendUrl = this._configService.get<string>('FRONTEND_URL');
+        const resetUrl = `${frontendUrl}/auth/reset-password?token=${hashedToken}`;
+
+        try {
+            await this._emailService.sendPasswordResetEmail(email, resetUrl);
+        } catch {
+            await this._redisService.del(`forgotPassword:${hashedToken}`);
+
+            throw new InternalServerErrorException(ErrorMessagesEnum.ResetLinkFailed);
+        }
+    }
+
+    async changePassword(password: string, token: string): Promise<boolean> {
+        const hashedToken = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex');
+
+        const redisKey = `forgotPassword:${hashedToken}`;
+
+        const userId = Number(await this._redisService.get(redisKey));
+
+        if (!userId || isNaN(userId)) {
+            throw new BadRequestException(ErrorMessagesEnum.ResentLinkExpired);
+        }
+
+        const user = await this._userRepository.findById(userId);
+
+        if (!user) {
+            throw new InternalServerErrorException(ErrorMessagesEnum.ResentLinkExpired);
+        }
+
+        const isSamePassword = await this._hashUtility.verify(user.password, password);
+
+        if (isSamePassword) {
+            throw new BadRequestException(ErrorMessagesEnum.ResetPasswordMatch);
+        }
+
+        const hashedPassword = await this._hashUtility.hash(password);
+
+        const updatedUser = await this._userRepository.updatePasswordById(userId, hashedPassword);
+
+        if (!updatedUser) {
+            throw new InternalServerErrorException(ErrorMessagesEnum.InternalServerErrorException);
+        }
+
+        await this._redisService.del(redisKey);
+
+        return true;
     }
 }

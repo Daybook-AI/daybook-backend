@@ -1,4 +1,4 @@
-import { Body, Controller, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Inject, Post } from '@nestjs/common';
 import { IResponse } from 'src/core/common/interface';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
 import { IEntryAnalysis } from 'src/core/interfaces/entry-analysis.interface';

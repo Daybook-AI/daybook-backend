@@ -1,45 +1,36 @@
-import {
-    Injectable,
-    Inject,
-    Logger,
-    InternalServerErrorException,
-} from '@nestjs/common';
+import { Injectable, Inject, Logger, InternalServerErrorException, } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import { ChatRole } from 'generated/prisma/enums';
 
 import { IChatConversationRepository } from 'src/core/repositories/interface/chat-conversation-repo.interface';
 import { IChatMessageRepository } from 'src/core/repositories/interface/chat-message-repo.interface';
 
-import {
-    CHAT_CONVERSATION_REPOSITORY,
-    CHAT_MESSAGE_REPOSITORY,
-} from 'src/core/tokens/repository.token';
+import { CHAT_CONVERSATION_REPOSITORY, CHAT_MESSAGE_REPOSITORY, } from 'src/core/tokens/repository.token';
 
 import { IAITextGenerator } from 'src/infra/ai/interfaces/ai-text-generator.interface';
 import { CONVERSATION_SUMMARY_COMPRESSION_PROMPT, CONVERSATION_SUMMARY_UPDATE_PROMPT } from 'src/infra/ai/prompts/conversation-summary.prompts';
 import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
-
-
-const SUMMARY_MAX_LENGTH = 2000;
-const SUMMARY_COMPRESSION_THRESHOLD = 1600;
-
-const SUMMARY_COMPRESSION_TARGET = 1500;
-
-const SUMMARY_UPDATE_MAX_TOKENS = 700;
-const SUMMARY_COMPRESSION_MAX_TOKENS = 1000;
-
-const MAX_UPDATE_ATTEMPTS = 3;
-const RECENT_MESSAGES_TO_KEEP = 20;
-
+import { IConversationSummaryService } from 'src/modules/chat/services/interfaces/conversation-summary-service.interface';
 
 @Injectable()
-export class ConversationSummaryService {
+export class ConversationSummaryService implements IConversationSummaryService {
+    private readonly RECENT_MESSAGES_TO_KEEP: number;
+    private readonly SUMMARY_MAX_LENGTH: number;
+    private readonly SUMMARY_COMPRESSION_THRESHOLD: number;
+    private readonly SUMMARY_COMPRESSION_TARGET: number;
+    private readonly SUMMARY_UPDATE_MAX_TOKENS: number;
+    private readonly SUMMARY_COMPRESSION_MAX_TOKENS: number;
+    private readonly MAX_UPDATE_ATTEMPTS: number;
+
 
     private readonly logger = new Logger(
         ConversationSummaryService.name,
     );
 
     constructor(
+        private readonly _configService: ConfigService,
+
         @Inject(CHAT_CONVERSATION_REPOSITORY)
         private readonly _conversationRepository: IChatConversationRepository,
 
@@ -48,78 +39,80 @@ export class ConversationSummaryService {
 
         @Inject(AI_TEXT_GENERATOR)
         private readonly _aiTextGenerator: IAITextGenerator,
-    ) { }
+    ) {
+        this.RECENT_MESSAGES_TO_KEEP = Number(this._configService.get('CHAT_HISTORY_LIMIT') ?? 20);
+        this.SUMMARY_MAX_LENGTH = Number(this._configService.get('SUMMARY_MAX_LENGTH') ?? 2000);
+        this.SUMMARY_COMPRESSION_THRESHOLD = Number(this._configService.get('SUMMARY_COMPRESSION_THRESHOLD') ?? 1600);
+        this.SUMMARY_COMPRESSION_TARGET = Number(this._configService.get('SUMMARY_COMPRESSION_TARGET') ?? 1500);
+        this.SUMMARY_UPDATE_MAX_TOKENS = Number(this._configService.get('SUMMARY_UPDATE_MAX_TOKENS') ?? 700);
+        this.SUMMARY_COMPRESSION_MAX_TOKENS = Number(this._configService.get('SUMMARY_COMPRESSION_MAX_TOKENS') ?? 1000);
+        this.MAX_UPDATE_ATTEMPTS = Number(this._configService.get('MAX_UPDATE_ATTEMPTS') ?? 3);
+    }
 
 
-    /**
-     * Updates the accumulated conversation summary.
-     *
-     * Only messages after summaryThroughMessageId are processed.
-     * A successful update advances the checkpoint.
-     */
     async updateSummary(conversationId: number): Promise<void> {
+        const startTime = Date.now();
+
 
         for (
             let attempt = 1;
-            attempt <= MAX_UPDATE_ATTEMPTS;
+            attempt <= this.MAX_UPDATE_ATTEMPTS;
             attempt++
         ) {
 
-            const conversation =
-                await this._conversationRepository.findById(conversationId);
+            const conversation = await this._conversationRepository.findById(conversationId);
 
             if (!conversation) {
+                this.logger.debug('no conversation found.')
                 return;
             }
 
-            const pendingMessages =
-                await this._messageRepository.findAfterMessageId(
-                    conversationId,
-                    conversation.summaryThroughMessageId,
-                );
+            const pendingMessages = await this._messageRepository.findAfterMessageId(
+                conversationId,
+                conversation.summaryThroughMessageId,
+            );
 
-            if (pendingMessages.length <= RECENT_MESSAGES_TO_KEEP) {
+            if (pendingMessages.length <= this.RECENT_MESSAGES_TO_KEEP) {
+                this.logger.debug('recent messages limit nit met.');
                 return;
             }
 
             const messagesToSummarize = pendingMessages.slice(
                 0,
-                pendingMessages.length - RECENT_MESSAGES_TO_KEEP,
+                pendingMessages.length - this.RECENT_MESSAGES_TO_KEEP,
             );
-            const latestMessageId =
-                messagesToSummarize[messagesToSummarize.length - 1].id;
+
+            const latestMessageId = messagesToSummarize[messagesToSummarize.length - 1].id;
 
             try {
 
                 // Generate a compact note from only the new messages.
-                const newSummary =
-                    await this.generateNewSummary(
-                        conversation.summary,
-                        messagesToSummarize.map(m => ({
-                            role: m.role as ChatRole,
-                            content: m.content
-                        })),
-                    );
+                const newSummary = await this._generateNewSummary(
+                    conversation.summary,
+                    messagesToSummarize.map(m => ({
+                        role: m.role as ChatRole,
+                        content: m.content
+                    })),
+                );
 
                 // Append new notes to the existing summary.
-                let updatedSummary = this.appendSummary(
+                let updatedSummary = this._appendSummary(
                     conversation.summary,
                     newSummary,
                 );
 
                 // Compress when the accumulated summary reaches its threshold.
                 if (
-                    this.getCharacterCount(updatedSummary)
-                    >= SUMMARY_COMPRESSION_THRESHOLD
+                    this._getCharacterCount(updatedSummary)
+                    >= this.SUMMARY_COMPRESSION_THRESHOLD
                 ) {
-                    updatedSummary =
-                        await this.compressSummary(updatedSummary);
+                    updatedSummary = await this._compressSummary(updatedSummary);
                 }
 
                 // Never persist a summary exceeding the maximum.
                 if (
-                    this.getCharacterCount(updatedSummary)
-                    > SUMMARY_MAX_LENGTH
+                    this._getCharacterCount(updatedSummary)
+                    > this.SUMMARY_MAX_LENGTH
                 ) {
                     throw new InternalServerErrorException(
                         'Generated summary exceeds the maximum length.',
@@ -127,19 +120,23 @@ export class ConversationSummaryService {
                 }
 
                 // Optimistic locking prevents overwriting a newer summary.
-                const saved =
-                    await this._conversationRepository
-                        .updateSummaryIfVersionMatches(
-                            conversationId,
-                            conversation.summaryVersion,
-                            updatedSummary || null,
-                            latestMessageId,
-                        );
+                const saved = await this._conversationRepository
+                    .updateSummaryIfVersionMatches(
+                        conversationId,
+                        conversation.summaryVersion,
+                        updatedSummary || null,
+                        latestMessageId,
+                    );
 
                 if (saved) {
                     this.logger.log(
+                        `updateSummary completed for conversation ${conversationId} ` +
+                        `in ${Date.now() - startTime}ms, attempts: ${attempt}`
+                    );
+
+                    this.logger.log(
                         `Conversation ${conversationId} summary updated. ` +
-                        `Length: ${this.getCharacterCount(updatedSummary)}`,
+                        `Length: ${this._getCharacterCount(updatedSummary)}`,
                     );
 
                     return;
@@ -147,9 +144,9 @@ export class ConversationSummaryService {
 
                 // Another request updated the summary.
                 // Reload the latest summary and retry.
-                this.logger.debug(
-                    `Summary version conflict for conversation ${conversationId}. ` +
-                    `Retry ${attempt}/${MAX_UPDATE_ATTEMPTS}.`,
+                this.logger.warn(
+                    `Version conflict on attempt ${attempt} for conversation ${conversationId}. ` +
+                    `Expected v${conversation.summaryVersion}, will retry.`
                 );
 
             } catch (error: unknown) {
@@ -168,13 +165,14 @@ export class ConversationSummaryService {
         );
     }
 
-    private async generateNewSummary(
+    private async _generateNewSummary(
         existingSummary: string | null,
         messages: {
             role: ChatRole;
             content: string;
         }[],
     ): Promise<string> {
+        const aiStart = Date.now();
 
         const transcript = messages
             .map((message) => {
@@ -211,9 +209,14 @@ export class ConversationSummaryService {
             ],
             options: {
                 temperature: 0.2,
-                maxTokens: SUMMARY_UPDATE_MAX_TOKENS,
+                maxTokens: this.SUMMARY_UPDATE_MAX_TOKENS,
             },
         });
+
+        this.logger.debug(
+            `generateNewSummary AI call: ${Date.now() - aiStart}ms, ` +
+            `tokens: ${response.usage?.totalTokens ?? 'unknown'}`
+        );
 
         const result = response.content.trim();
 
@@ -230,11 +233,7 @@ export class ConversationSummaryService {
         return result;
     }
 
-    private appendSummary(
-        existingSummary: string | null,
-        newSummary: string,
-    ): string {
-
+    private _appendSummary(existingSummary: string | null, newSummary: string): string {
         if (!newSummary.trim()) {
             return existingSummary || '';
         }
@@ -246,16 +245,15 @@ export class ConversationSummaryService {
         return `${existingSummary.trim()}\n${newSummary.trim()}`;
     }
 
-    private async compressSummary(
-        summary: string,
-    ): Promise<string> {
+    private async _compressSummary(summary: string): Promise<string> {
+        const aiStart = Date.now();
 
         const prompt =
             CONVERSATION_SUMMARY_COMPRESSION_PROMPT
                 .replace('{{SUMMARY}}', summary)
                 .replace(
                     '1500 characters',
-                    `${SUMMARY_COMPRESSION_TARGET} characters`,
+                    `${this.SUMMARY_COMPRESSION_TARGET} characters`,
                 );
 
         const response = await this._aiTextGenerator.generate({
@@ -271,11 +269,16 @@ export class ConversationSummaryService {
             ],
             options: {
                 temperature: 0.1,
-                maxTokens: SUMMARY_COMPRESSION_MAX_TOKENS,
+                maxTokens: this.SUMMARY_COMPRESSION_MAX_TOKENS,
             },
         });
 
         const compressedSummary = response.content.trim();
+
+        this.logger.debug(
+            `compressSummary AI call: ${Date.now() - aiStart}ms, ` +
+            `inputLength: ${summary.length}, outputLength: ${compressedSummary.length}`
+        );
 
         if (!compressedSummary) {
             throw new InternalServerErrorException(
@@ -284,8 +287,8 @@ export class ConversationSummaryService {
         }
 
         if (
-            this.getCharacterCount(compressedSummary)
-            > SUMMARY_MAX_LENGTH
+            this._getCharacterCount(compressedSummary)
+            > this.SUMMARY_MAX_LENGTH
         ) {
             throw new InternalServerErrorException(
                 'Compressed summary still exceeds the maximum character limit.',
@@ -295,7 +298,7 @@ export class ConversationSummaryService {
         return compressedSummary;
     }
 
-    private getCharacterCount(value: string): number {
+    private _getCharacterCount(value: string): number {
         return Array.from(value).length;
     }
 }

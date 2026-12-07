@@ -5,6 +5,10 @@ export enum ErrorMessagesEnum {
     EmailConflictErrorMessage = 'Email already exists.',
     EmailSentFailed = 'Failed to send email',
     OtpVerificationFailed = 'Invalid Opt',
+    EmailNotExist = 'Email does not exist.',
+    ResetLinkFailed = 'Failed to generate reset link',
+    ResentLinkExpired = 'This password reset link has expired. Please request a new one to reset your password.',
+    ResetPasswordMatch = 'Your new password must be different from your current password. Please choose another password.',
 
     LoginInvalidPayload = 'Invalid email or password',
     SessionExpired = 'Your session has expired',
@@ -24,4 +28,6 @@ export enum ErrorMessagesEnum {
     EmptySearchQuery = 'Search field is empty',
 
     ConversationNotFound = 'Conversation not found',
+
+    InternalServerErrorException = 'Something went wrong!',
 }

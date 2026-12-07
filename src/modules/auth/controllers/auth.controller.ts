@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, InternalServerErrorException, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { AUTH_SERVICE } from 'src/core/tokens/service.token';
-import { EmailDto, LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from 'src/modules/auth/dtos/register.dto';
+import { ChangePasswordDto, EmailDto, LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from 'src/modules/auth/dtos/auth.dto';
 import { AccessTokenGuard } from 'src/core/guards/access-token.guard';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
 import { Public } from 'src/core/decorators/public.decorator';
@@ -153,5 +153,34 @@ export class AuthController {
             message: 'Access token refreshed successfully',
             data: null,
         };
+    }
+
+    @Public()
+    @Post('forgot-password')
+    @HttpCode(HttpStatus.OK)
+    async forgotPassword(@Body() { email }: EmailDto): Promise<IResponse> {
+        try {
+            await this._authService.generatePasswordResetToken(email);
+        } catch (err) {
+            throw err instanceof Error ? err : new Error(String(err));
+        }
+
+        return {
+            status: 'success',
+            message: `${SuccessMessagesEnum.ResetLinkSuccess} to ${email}`,
+            data: null
+        }
+    }
+
+    @Public()
+    @Post('change-password')
+    @HttpCode(HttpStatus.OK)
+    async changePassword(@Body() { password, token }: ChangePasswordDto): Promise<IResponse> {
+        await this._authService.changePassword(password, token);
+        return {
+            status: 'success',
+            message: SuccessMessagesEnum.PasswordChangeSuccess,
+            data: null
+        }
     }
 }
