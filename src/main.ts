@@ -7,8 +7,7 @@ import { RequestLoggerInterceptor } from 'src/core/interceptors/request-logger.i
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const isProduction = process.env.NODE_ENV === 'production';
-  const origins = (process.env.FRONTEND_ORIGINS ?? (isProduction ? '' : 'http://localhost:4200'))
+  const origins = (process.env.FRONTEND_ORIGINS ?? '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -19,6 +18,7 @@ async function bootstrap() {
 
   app.enableCors({
     origin: origins,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });
 
