@@ -69,3 +69,8 @@ export type ChatMessage = Prisma.ChatMessageModel
  * 
  */
 export type UserMemoryProfile = Prisma.UserMemoryProfileModel
+/**
+ * Model UserInsightContext
+ * 
+ */
+export type UserInsightContext = Prisma.UserInsightContextModel

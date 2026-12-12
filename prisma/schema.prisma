@@ -8,18 +8,20 @@ datasource db {
 }
 
 model User {
-  id                Int                @id @default(autoincrement())
-  username          String             @unique
-  email             String             @unique
-  password          String
-  isEmailVerified   Boolean            @default(false)
-  emailVerifiedAt   DateTime?
-  isActive          Boolean            @default(true)
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  chatConversations ChatConversation[]
-  journals          Journal[]
-  userMemoryProfile UserMemoryProfile?
+  id                 Int                 @id @default(autoincrement())
+  username           String              @unique
+  email              String              @unique
+  password           String
+  isEmailVerified    Boolean             @default(false)
+  emailVerifiedAt    DateTime?
+  isActive           Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  chatConversations  ChatConversation[]
+  journals           Journal[]
+  userMemoryProfile  UserMemoryProfile?
+  userInsightContext UserInsightContext?
+  // insights           Insight[]
 }
 
 model Journal {
@@ -93,7 +95,100 @@ model UserMemoryProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model UserInsightContext {
+  id                       Int       @id @default(autoincrement())
+  userId                   Int       @unique
+  context                  Json
+  pendingEntries           Int       @default(0)
+  totalAnalyzedEntries     Int       @default(0)
+  lastGeneratedAt          DateTime?
+  lastAggregatedVersion    Int       @default(0)
+  lastGenerationCheckpoint Int       @default(0)
+  updatedAt                DateTime  @updatedAt
+  createdAt                DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// model JournalAnalysisCheckpoint {
+//   id              Int @id @default(autoincrement())
+//   userId          Int
+//   journalId       Int
+//   analysisVersion Int
+
+//   aggregatedAt DateTime @default(now())
+
+//   @@unique([journalId, analysisVersion])
+//   @@index([userId])
+// }
+
+// model InsightGenerationRun {
+//   id     Int @id @default(autoincrement())
+//   userId Int
+
+//   triggerReason    String
+//   inputCheckpoint  Int
+//   outputCheckpoint Int?
+
+//   status GenerationStatus @default(PENDING)
+
+//   modelUsed        String
+//   promptTokens     Int?
+//   completionTokens Int?
+//   totalTokens      Int?
+
+//   estimatedCost Decimal? @db.Decimal(10, 6)
+
+//   errorMessage String?
+//   startedAt    DateTime  @default(now())
+//   completedAt  DateTime?
+// }
+
+// model Insight {
+//   id     Int @id @default(autoincrement())
+//   userId Int
+
+//   title       String
+//   description String
+//   category    String
+//   status      String @default("ACTIVE")
+
+//   confidence Float?
+
+//   firstObservedAt DateTime?
+//   lastObservedAt  DateTime?
+//   periodStart     DateTime?
+//   periodEnd       DateTime?
+
+//   createdAt  DateTime  @default(now())
+//   updatedAt  DateTime  @updatedAt
+//   resolvedAt DateTime?
+
+//   user     User              @relation(fields: [userId], references: [id])
+//   evidence InsightEvidence[]
+
+//   @@index([userId, status])
+// }
+
+// model InsightEvidence {
+//   id        Int @id @default(autoincrement())
+//   insightId Int
+//   journalId Int
+
+//   insight Insight @relation(fields: [insightId], references: [id], onDelete: Cascade)
+
+//   @@unique([insightId, journalId])
+// }
+
 enum ChatRole {
   USER
   ASSISTANT
 }
+
+// enum GenerationStatus {
+//   PENDING
+//   PROCESSING
+//   COMPLETED
+//   FAILED
+//   RETRYING
+// }

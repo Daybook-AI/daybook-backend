@@ -13,6 +13,8 @@ import { ENTRY_ANALYSIS_SYSTEM_PROMPT } from 'src/infra/ai/prompts/entry-analysi
 import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
 import { ANALYSIS_THEMES, EMOTIONAL_TONES } from 'src/core/common/analysis-taxonamy';
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
+import { IInsightAggregationService } from 'src/infra/insight-aggregation/insight-aggregation-service.interface';
+import { INSIGHT_AGGREGATION_SERVICE } from 'src/infra/insight-aggregation/tokens';
 
 
 @Injectable()
@@ -24,6 +26,8 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         private readonly _journalRepository: IJournalRepository,
         @Inject(ENTRY_ANALYSIS_REPOSITORY)
         private readonly _entryAnalysisRepository: IEntryAnalysisReposiotry,
+        @Inject(INSIGHT_AGGREGATION_SERVICE)
+        private readonly _insightAggregationService: IInsightAggregationService,
 
     ) { }
 
@@ -113,6 +117,18 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             aiModel: result.model,
         });
 
+        await this._insightAggregationService.incrementPendingEntries(userId);
+
+        // Trigger aggregation in the background
+        this._insightAggregationService
+            .maybeAggregate(userId)
+            .catch((error) => {
+                console.error(
+                    `Insight aggregation failed for user ${userId}`,
+                    error.stack,
+                );
+            });
+            
         return {
             status: 'success',
             message: 'Analysis generated successfully',
