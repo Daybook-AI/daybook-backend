@@ -9,6 +9,8 @@ import { USER_MEMORY_SERVICE } from 'src/infra/user-memory-profile/tokens';
 import { IUserMemoryService } from 'src/infra/user-memory-profile/user-memory-service.interface';
 import { JournalPayloadDto, JournalQueryDto } from 'src/modules/journal/dtos/journal.dto';
 import { IJournalService } from 'src/modules/journal/services/interfaces/journal-service.interface';
+import { IInsightAggregationService } from 'src/infra/insight-aggregation/insight-aggregation-service.interface';
+import { INSIGHT_AGGREGATION_SERVICE } from 'src/infra/insight-aggregation/tokens';
 
 @Injectable()
 export class JournalService implements IJournalService {
@@ -17,6 +19,8 @@ export class JournalService implements IJournalService {
         private readonly _journalRepository: IJournalRepository,
         @Inject(USER_MEMORY_SERVICE)
         private readonly _userMemoryService: IUserMemoryService,
+        @Inject(INSIGHT_AGGREGATION_SERVICE)
+        private readonly _insightAggregationService: IInsightAggregationService,
     ) { }
 
     async createJournalEntry(
@@ -115,7 +119,7 @@ export class JournalService implements IJournalService {
         }
     }
 
-    async updateJournalEntry(journalId: string, journalPayload: JournalPayloadDto): Promise<IResponse<IJournalClientResponse>> {
+    async updateJournalEntry(userId: number, journalId: string, journalPayload: JournalPayloadDto): Promise<IResponse<IJournalClientResponse>> {
         if (!journalId) {
             throw new BadRequestException(
                 ErrorMessagesEnum.JournalIdRequired,
@@ -128,7 +132,7 @@ export class JournalService implements IJournalService {
             throw new BadRequestException('Invalid journal ID');
         }
 
-        const journal = await this._journalRepository.updateOneByJournalId(id, {
+        const journal = await this._journalRepository.updateOneByJournalId(userId, id, {
             ...journalPayload,
             content: this._journalRepository.toPrismaJson(journalPayload.content),
         });
@@ -137,6 +141,8 @@ export class JournalService implements IJournalService {
             throw new NotFoundException(ErrorMessagesEnum.FailedDbOp);
         }
 
+        await this._insightAggregationService.invalidateJournalContext(userId, id);
+
         return {
             status: 'success',
             message: SuccessMessagesEnum.JournalUpdateSuccess,
@@ -144,7 +150,7 @@ export class JournalService implements IJournalService {
         };
     }
 
-    async removeJournalEntry(journalId: string): Promise<IResponse<string>> {
+    async removeJournalEntry(userId: number, journalId: string): Promise<IResponse<string>> {
         if (!journalId) {
             throw new BadRequestException(
                 ErrorMessagesEnum.JournalIdRequired,
@@ -157,11 +163,13 @@ export class JournalService implements IJournalService {
             throw new BadRequestException('Invalid journal ID');
         }
 
-        const journal = await this._journalRepository.deleteOneByJournalId(id);
+        const journal = await this._journalRepository.deleteOneByJournalId(userId, id);
 
         if (!journal) {
             throw new NotFoundException(ErrorMessagesEnum.FailedDbOp);
         }
+
+        await this._insightAggregationService.invalidateJournalContext(userId, id);
 
         return {
             status: 'success',

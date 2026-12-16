@@ -11,9 +11,29 @@ export class EntryAnalysisRepository implements IEntryAnalysisReposiotry {
     ) { }
 
     async create(data: ICreateEntryAnalysis): Promise<EntryAnalysis> {
-        return this._prisma.entryAnalysis.create({
-            data,
-        });
+        try {
+            return await this._prisma.entryAnalysis.create({
+                data,
+            });
+        } catch (error: unknown) {
+            if (
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error &&
+                error.code === 'P2002'
+            ) {
+                const existing = await this.findOneByJournalId(
+                    data.journalId,
+                    data.contentHash,
+                );
+
+                if (existing) {
+                    return existing;
+                }
+            }
+
+            throw error;
+        }
     }
 
     async findOneByJournalId(journalId: number, contentHash?: string): Promise<EntryAnalysis | null> {
