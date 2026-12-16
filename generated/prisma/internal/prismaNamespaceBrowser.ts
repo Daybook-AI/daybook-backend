@@ -56,7 +56,8 @@ export const ModelName = {
   EntryAnalysis: 'EntryAnalysis',
   ChatConversation: 'ChatConversation',
   ChatMessage: 'ChatMessage',
-  UserMemoryProfile: 'UserMemoryProfile'
+  UserMemoryProfile: 'UserMemoryProfile',
+  UserInsightContext: 'UserInsightContext'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -158,6 +159,22 @@ export const UserMemoryProfileScalarFieldEnum = {
 } as const
 
 export type UserMemoryProfileScalarFieldEnum = (typeof UserMemoryProfileScalarFieldEnum)[keyof typeof UserMemoryProfileScalarFieldEnum]
+
+
+export const UserInsightContextScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  context: 'context',
+  pendingEntries: 'pendingEntries',
+  totalAnalyzedEntries: 'totalAnalyzedEntries',
+  lastGeneratedAt: 'lastGeneratedAt',
+  lastAggregatedVersion: 'lastAggregatedVersion',
+  lastGenerationCheckpoint: 'lastGenerationCheckpoint',
+  updatedAt: 'updatedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type UserInsightContextScalarFieldEnum = (typeof UserInsightContextScalarFieldEnum)[keyof typeof UserInsightContextScalarFieldEnum]
 
 
 export const SortOrder = {

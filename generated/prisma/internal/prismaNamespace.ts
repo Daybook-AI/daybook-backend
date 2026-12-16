@@ -402,7 +402,8 @@ export const ModelName = {
   EntryAnalysis: 'EntryAnalysis',
   ChatConversation: 'ChatConversation',
   ChatMessage: 'ChatMessage',
-  UserMemoryProfile: 'UserMemoryProfile'
+  UserMemoryProfile: 'UserMemoryProfile',
+  UserInsightContext: 'UserInsightContext'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -418,7 +419,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "journal" | "entryAnalysis" | "chatConversation" | "chatMessage" | "userMemoryProfile"
+    modelProps: "user" | "journal" | "entryAnalysis" | "chatConversation" | "chatMessage" | "userMemoryProfile" | "userInsightContext"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -866,6 +867,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    UserInsightContext: {
+      payload: Prisma.$UserInsightContextPayload<ExtArgs>
+      fields: Prisma.UserInsightContextFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserInsightContextFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserInsightContextFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>
+        }
+        findFirst: {
+          args: Prisma.UserInsightContextFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserInsightContextFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>
+        }
+        findMany: {
+          args: Prisma.UserInsightContextFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>[]
+        }
+        create: {
+          args: Prisma.UserInsightContextCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>
+        }
+        createMany: {
+          args: Prisma.UserInsightContextCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserInsightContextCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>[]
+        }
+        delete: {
+          args: Prisma.UserInsightContextDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>
+        }
+        update: {
+          args: Prisma.UserInsightContextUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserInsightContextDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserInsightContextUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserInsightContextUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>[]
+        }
+        upsert: {
+          args: Prisma.UserInsightContextUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserInsightContextPayload>
+        }
+        aggregate: {
+          args: Prisma.UserInsightContextAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserInsightContext>
+        }
+        groupBy: {
+          args: Prisma.UserInsightContextGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserInsightContextGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserInsightContextCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserInsightContextCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -988,6 +1063,22 @@ export const UserMemoryProfileScalarFieldEnum = {
 } as const
 
 export type UserMemoryProfileScalarFieldEnum = (typeof UserMemoryProfileScalarFieldEnum)[keyof typeof UserMemoryProfileScalarFieldEnum]
+
+
+export const UserInsightContextScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  context: 'context',
+  pendingEntries: 'pendingEntries',
+  totalAnalyzedEntries: 'totalAnalyzedEntries',
+  lastGeneratedAt: 'lastGeneratedAt',
+  lastAggregatedVersion: 'lastAggregatedVersion',
+  lastGenerationCheckpoint: 'lastGenerationCheckpoint',
+  updatedAt: 'updatedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type UserInsightContextScalarFieldEnum = (typeof UserInsightContextScalarFieldEnum)[keyof typeof UserInsightContextScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1269,6 +1360,7 @@ export type GlobalOmitConfig = {
   chatConversation?: Prisma.ChatConversationOmit
   chatMessage?: Prisma.ChatMessageOmit
   userMemoryProfile?: Prisma.UserMemoryProfileOmit
+  userInsightContext?: Prisma.UserInsightContextOmit
 }
 
 /* Types for Logging */

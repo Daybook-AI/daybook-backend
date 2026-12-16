@@ -7,7 +7,7 @@ export interface IJournalRepository {
     create(data: ICreateJournalData): Promise<Journal>;
     findAllByUserId(userId: number, filters?: IJournalFilters): Promise<Journal[]>;
     findOneByJournalId(journalId: number, userId: number): Promise<Journal | null>;
-    updateOneByJournalId(journalId: number, data: Prisma.JournalUpdateManyMutationInput): Promise<Journal | null>;
+    updateOneByJournalId(userId: number, journalId: number, data: Prisma.JournalUpdateManyMutationInput): Promise<Journal | null>;
     toPrismaJson(value: JournalDocumentDto): Prisma.InputJsonValue;
-    deleteOneByJournalId(journalId: number): Promise<Journal>;
+    deleteOneByJournalId(userId: number, journalId: number): Promise<Journal | null>;
 }

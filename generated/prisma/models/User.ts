@@ -251,6 +251,7 @@ export type UserWhereInput = {
   chatConversations?: Prisma.ChatConversationListRelationFilter
   journals?: Prisma.JournalListRelationFilter
   userMemoryProfile?: Prisma.XOR<Prisma.UserMemoryProfileNullableScalarRelationFilter, Prisma.UserMemoryProfileWhereInput> | null
+  userInsightContext?: Prisma.XOR<Prisma.UserInsightContextNullableScalarRelationFilter, Prisma.UserInsightContextWhereInput> | null
 }
 
 export type UserOrderByWithRelationInput = {
@@ -266,6 +267,7 @@ export type UserOrderByWithRelationInput = {
   chatConversations?: Prisma.ChatConversationOrderByRelationAggregateInput
   journals?: Prisma.JournalOrderByRelationAggregateInput
   userMemoryProfile?: Prisma.UserMemoryProfileOrderByWithRelationInput
+  userInsightContext?: Prisma.UserInsightContextOrderByWithRelationInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -284,6 +286,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   chatConversations?: Prisma.ChatConversationListRelationFilter
   journals?: Prisma.JournalListRelationFilter
   userMemoryProfile?: Prisma.XOR<Prisma.UserMemoryProfileNullableScalarRelationFilter, Prisma.UserMemoryProfileWhereInput> | null
+  userInsightContext?: Prisma.XOR<Prisma.UserInsightContextNullableScalarRelationFilter, Prisma.UserInsightContextWhereInput> | null
 }, "id" | "username" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -330,6 +333,7 @@ export type UserCreateInput = {
   chatConversations?: Prisma.ChatConversationCreateNestedManyWithoutUserInput
   journals?: Prisma.JournalCreateNestedManyWithoutUserInput
   userMemoryProfile?: Prisma.UserMemoryProfileCreateNestedOneWithoutUserInput
+  userInsightContext?: Prisma.UserInsightContextCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -345,6 +349,7 @@ export type UserUncheckedCreateInput = {
   chatConversations?: Prisma.ChatConversationUncheckedCreateNestedManyWithoutUserInput
   journals?: Prisma.JournalUncheckedCreateNestedManyWithoutUserInput
   userMemoryProfile?: Prisma.UserMemoryProfileUncheckedCreateNestedOneWithoutUserInput
+  userInsightContext?: Prisma.UserInsightContextUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -359,6 +364,7 @@ export type UserUpdateInput = {
   chatConversations?: Prisma.ChatConversationUpdateManyWithoutUserNestedInput
   journals?: Prisma.JournalUpdateManyWithoutUserNestedInput
   userMemoryProfile?: Prisma.UserMemoryProfileUpdateOneWithoutUserNestedInput
+  userInsightContext?: Prisma.UserInsightContextUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -374,6 +380,7 @@ export type UserUncheckedUpdateInput = {
   chatConversations?: Prisma.ChatConversationUncheckedUpdateManyWithoutUserNestedInput
   journals?: Prisma.JournalUncheckedUpdateManyWithoutUserNestedInput
   userMemoryProfile?: Prisma.UserMemoryProfileUncheckedUpdateOneWithoutUserNestedInput
+  userInsightContext?: Prisma.UserInsightContextUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -526,6 +533,20 @@ export type UserUpdateOneRequiredWithoutUserMemoryProfileNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutUserMemoryProfileInput, Prisma.UserUpdateWithoutUserMemoryProfileInput>, Prisma.UserUncheckedUpdateWithoutUserMemoryProfileInput>
 }
 
+export type UserCreateNestedOneWithoutUserInsightContextInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUserInsightContextInput, Prisma.UserUncheckedCreateWithoutUserInsightContextInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUserInsightContextInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutUserInsightContextNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUserInsightContextInput, Prisma.UserUncheckedCreateWithoutUserInsightContextInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUserInsightContextInput
+  upsert?: Prisma.UserUpsertWithoutUserInsightContextInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutUserInsightContextInput, Prisma.UserUpdateWithoutUserInsightContextInput>, Prisma.UserUncheckedUpdateWithoutUserInsightContextInput>
+}
+
 export type UserCreateWithoutJournalsInput = {
   username: string
   email: string
@@ -537,6 +558,7 @@ export type UserCreateWithoutJournalsInput = {
   updatedAt?: Date | string
   chatConversations?: Prisma.ChatConversationCreateNestedManyWithoutUserInput
   userMemoryProfile?: Prisma.UserMemoryProfileCreateNestedOneWithoutUserInput
+  userInsightContext?: Prisma.UserInsightContextCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutJournalsInput = {
@@ -551,6 +573,7 @@ export type UserUncheckedCreateWithoutJournalsInput = {
   updatedAt?: Date | string
   chatConversations?: Prisma.ChatConversationUncheckedCreateNestedManyWithoutUserInput
   userMemoryProfile?: Prisma.UserMemoryProfileUncheckedCreateNestedOneWithoutUserInput
+  userInsightContext?: Prisma.UserInsightContextUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutJournalsInput = {
@@ -580,6 +603,7 @@ export type UserUpdateWithoutJournalsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   chatConversations?: Prisma.ChatConversationUpdateManyWithoutUserNestedInput
   userMemoryProfile?: Prisma.UserMemoryProfileUpdateOneWithoutUserNestedInput
+  userInsightContext?: Prisma.UserInsightContextUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutJournalsInput = {
@@ -594,6 +618,7 @@ export type UserUncheckedUpdateWithoutJournalsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   chatConversations?: Prisma.ChatConversationUncheckedUpdateManyWithoutUserNestedInput
   userMemoryProfile?: Prisma.UserMemoryProfileUncheckedUpdateOneWithoutUserNestedInput
+  userInsightContext?: Prisma.UserInsightContextUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutChatConversationsInput = {
@@ -607,6 +632,7 @@ export type UserCreateWithoutChatConversationsInput = {
   updatedAt?: Date | string
   journals?: Prisma.JournalCreateNestedManyWithoutUserInput
   userMemoryProfile?: Prisma.UserMemoryProfileCreateNestedOneWithoutUserInput
+  userInsightContext?: Prisma.UserInsightContextCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutChatConversationsInput = {
@@ -621,6 +647,7 @@ export type UserUncheckedCreateWithoutChatConversationsInput = {
   updatedAt?: Date | string
   journals?: Prisma.JournalUncheckedCreateNestedManyWithoutUserInput
   userMemoryProfile?: Prisma.UserMemoryProfileUncheckedCreateNestedOneWithoutUserInput
+  userInsightContext?: Prisma.UserInsightContextUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutChatConversationsInput = {
@@ -650,6 +677,7 @@ export type UserUpdateWithoutChatConversationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journals?: Prisma.JournalUpdateManyWithoutUserNestedInput
   userMemoryProfile?: Prisma.UserMemoryProfileUpdateOneWithoutUserNestedInput
+  userInsightContext?: Prisma.UserInsightContextUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutChatConversationsInput = {
@@ -664,6 +692,7 @@ export type UserUncheckedUpdateWithoutChatConversationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journals?: Prisma.JournalUncheckedUpdateManyWithoutUserNestedInput
   userMemoryProfile?: Prisma.UserMemoryProfileUncheckedUpdateOneWithoutUserNestedInput
+  userInsightContext?: Prisma.UserInsightContextUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutUserMemoryProfileInput = {
@@ -677,6 +706,7 @@ export type UserCreateWithoutUserMemoryProfileInput = {
   updatedAt?: Date | string
   chatConversations?: Prisma.ChatConversationCreateNestedManyWithoutUserInput
   journals?: Prisma.JournalCreateNestedManyWithoutUserInput
+  userInsightContext?: Prisma.UserInsightContextCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUserMemoryProfileInput = {
@@ -691,6 +721,7 @@ export type UserUncheckedCreateWithoutUserMemoryProfileInput = {
   updatedAt?: Date | string
   chatConversations?: Prisma.ChatConversationUncheckedCreateNestedManyWithoutUserInput
   journals?: Prisma.JournalUncheckedCreateNestedManyWithoutUserInput
+  userInsightContext?: Prisma.UserInsightContextUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUserMemoryProfileInput = {
@@ -720,6 +751,7 @@ export type UserUpdateWithoutUserMemoryProfileInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   chatConversations?: Prisma.ChatConversationUpdateManyWithoutUserNestedInput
   journals?: Prisma.JournalUpdateManyWithoutUserNestedInput
+  userInsightContext?: Prisma.UserInsightContextUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserMemoryProfileInput = {
@@ -734,6 +766,81 @@ export type UserUncheckedUpdateWithoutUserMemoryProfileInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   chatConversations?: Prisma.ChatConversationUncheckedUpdateManyWithoutUserNestedInput
   journals?: Prisma.JournalUncheckedUpdateManyWithoutUserNestedInput
+  userInsightContext?: Prisma.UserInsightContextUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutUserInsightContextInput = {
+  username: string
+  email: string
+  password: string
+  isEmailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  chatConversations?: Prisma.ChatConversationCreateNestedManyWithoutUserInput
+  journals?: Prisma.JournalCreateNestedManyWithoutUserInput
+  userMemoryProfile?: Prisma.UserMemoryProfileCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutUserInsightContextInput = {
+  id?: number
+  username: string
+  email: string
+  password: string
+  isEmailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  chatConversations?: Prisma.ChatConversationUncheckedCreateNestedManyWithoutUserInput
+  journals?: Prisma.JournalUncheckedCreateNestedManyWithoutUserInput
+  userMemoryProfile?: Prisma.UserMemoryProfileUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutUserInsightContextInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutUserInsightContextInput, Prisma.UserUncheckedCreateWithoutUserInsightContextInput>
+}
+
+export type UserUpsertWithoutUserInsightContextInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutUserInsightContextInput, Prisma.UserUncheckedUpdateWithoutUserInsightContextInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutUserInsightContextInput, Prisma.UserUncheckedCreateWithoutUserInsightContextInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutUserInsightContextInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutUserInsightContextInput, Prisma.UserUncheckedUpdateWithoutUserInsightContextInput>
+}
+
+export type UserUpdateWithoutUserInsightContextInput = {
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  chatConversations?: Prisma.ChatConversationUpdateManyWithoutUserNestedInput
+  journals?: Prisma.JournalUpdateManyWithoutUserNestedInput
+  userMemoryProfile?: Prisma.UserMemoryProfileUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutUserInsightContextInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  chatConversations?: Prisma.ChatConversationUncheckedUpdateManyWithoutUserNestedInput
+  journals?: Prisma.JournalUncheckedUpdateManyWithoutUserNestedInput
+  userMemoryProfile?: Prisma.UserMemoryProfileUncheckedUpdateOneWithoutUserNestedInput
 }
 
 
@@ -789,6 +896,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   chatConversations?: boolean | Prisma.User$chatConversationsArgs<ExtArgs>
   journals?: boolean | Prisma.User$journalsArgs<ExtArgs>
   userMemoryProfile?: boolean | Prisma.User$userMemoryProfileArgs<ExtArgs>
+  userInsightContext?: boolean | Prisma.User$userInsightContextArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -833,6 +941,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   chatConversations?: boolean | Prisma.User$chatConversationsArgs<ExtArgs>
   journals?: boolean | Prisma.User$journalsArgs<ExtArgs>
   userMemoryProfile?: boolean | Prisma.User$userMemoryProfileArgs<ExtArgs>
+  userInsightContext?: boolean | Prisma.User$userInsightContextArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -844,6 +953,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     chatConversations: Prisma.$ChatConversationPayload<ExtArgs>[]
     journals: Prisma.$JournalPayload<ExtArgs>[]
     userMemoryProfile: Prisma.$UserMemoryProfilePayload<ExtArgs> | null
+    userInsightContext: Prisma.$UserInsightContextPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -1252,6 +1362,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   chatConversations<T extends Prisma.User$chatConversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$chatConversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChatConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   journals<T extends Prisma.User$journalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$journalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   userMemoryProfile<T extends Prisma.User$userMemoryProfileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$userMemoryProfileArgs<ExtArgs>>): Prisma.Prisma__UserMemoryProfileClient<runtime.Types.Result.GetResult<Prisma.$UserMemoryProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  userInsightContext<T extends Prisma.User$userInsightContextArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$userInsightContextArgs<ExtArgs>>): Prisma.Prisma__UserInsightContextClient<runtime.Types.Result.GetResult<Prisma.$UserInsightContextPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1747,6 +1858,25 @@ export type User$userMemoryProfileArgs<ExtArgs extends runtime.Types.Extensions.
    */
   include?: Prisma.UserMemoryProfileInclude<ExtArgs> | null
   where?: Prisma.UserMemoryProfileWhereInput
+}
+
+/**
+ * User.userInsightContext
+ */
+export type User$userInsightContextArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserInsightContext
+   */
+  select?: Prisma.UserInsightContextSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserInsightContext
+   */
+  omit?: Prisma.UserInsightContextOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInsightContextInclude<ExtArgs> | null
+  where?: Prisma.UserInsightContextWhereInput
 }
 
 /**

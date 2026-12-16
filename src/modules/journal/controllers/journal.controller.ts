@@ -41,14 +41,23 @@ export class JournalController {
     async updateJournalEntry(
         @Param('id') journalId: string,
         @Body() journalPayload: JournalPayloadDto,
+        @CurrentUser('sub') currentUserId: number,
     ): Promise<IResponse<IJournalClientResponse>> {
-        return this._journalService.updateJournalEntry(journalId, journalPayload);
+        return this._journalService.updateJournalEntry(
+            Number(currentUserId),
+            journalId,
+            journalPayload,
+        );
     }
 
     @Patch(':id')
     async removeJournalEntry(
         @Param('id') journalId: string,
+        @CurrentUser('sub') currentUserId: number,
     ): Promise<IResponse<string>> {
-        return this._journalService.removeJournalEntry(journalId);
+        return this._journalService.removeJournalEntry(
+            Number(currentUserId),
+            journalId,
+        );
     }
 }
