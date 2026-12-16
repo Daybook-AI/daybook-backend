@@ -15,9 +15,9 @@ import { CHAT_CONVERSATION_REPOSITORY, CHAT_MESSAGE_REPOSITORY, } from 'src/core
 import { IAITextGenerator } from 'src/infra/ai/interfaces/ai-text-generator.interface';
 import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
 
-import { CHAT_SYSTEM_PROMPT } from 'src/infra/ai/prompts/chat-system.prompt';
+import { CHAT_STREAM_SYSTEM_PROMPT, CHAT_SYSTEM_PROMPT, CHAT_TITLE_PROMPT } from 'src/infra/ai/prompts/chat-system.prompt';
 
-import { IChatSendAnalytics, IChatService } from 'src/modules/chat/services/interfaces/chat-service.interface';
+import { IChatSendAnalytics, IChatService, IChatStreamEvent } from 'src/modules/chat/services/interfaces/chat-service.interface';
 import { ConfigService } from '@nestjs/config';
 import { IUserMemoryService } from 'src/infra/user-memory-profile/user-memory-service.interface';
 import { USER_MEMORY_SERVICE } from 'src/infra/user-memory-profile/tokens';
@@ -303,15 +303,15 @@ export class ChatService implements IChatService {
                 : conversation.title;
 
         const [assistantMessage, updatedConversation] = await Promise.all([
-                this._chatMessageRepository.create(
-                    conversation.id,
-                    ChatRole.ASSISTANT,
-                    parsedResponse.message.trim(),
-                ),
-                    this._chatConversationRepository.updateById(
-                        conversation.id,
-                        { title }
-                    )
+            this._chatMessageRepository.create(
+                conversation.id,
+                ChatRole.ASSISTANT,
+                parsedResponse.message.trim(),
+            ),
+            this._chatConversationRepository.updateById(
+                conversation.id,
+                { title }
+            )
         ]);
 
         if (!updatedConversation) {
@@ -354,6 +354,200 @@ export class ChatService implements IChatService {
                 },
             },
         };
+    }
+
+    async sendMessageStream(
+        userId: number,
+        content: string,
+        conversationId: number | null,
+        emit: (event: IChatStreamEvent) => void,
+        signal?: AbortSignal,
+    ): Promise<void> {
+        const startedAt = Date.now();
+
+        if (!Number.isInteger(userId) || userId <= 0 || !content?.trim()) {
+            throw new BadRequestException(ErrorMessagesEnum.EmptySearchQuery);
+        }
+
+        const parsedConversationId = conversationId !== null ? Number(conversationId) : null;
+        if (conversationId !== null && !Number.isInteger(parsedConversationId)) {
+            throw new BadRequestException(ErrorMessagesEnum.ConversationNotFound);
+        }
+
+        const conversation = conversationId !== null
+            ? await this._chatConversationRepository.findByIdAndUserId(conversationId, userId)
+            : await this._chatConversationRepository.create(userId, 'New Chat');
+
+        if (!conversation) {
+            throw new NotFoundException(ErrorMessagesEnum.ConversationNotFound);
+        }
+
+        const userMessage = await this._chatMessageRepository.create(
+            conversation.id,
+            ChatRole.USER,
+            content.trim(),
+        );
+
+        emit({
+            event: 'meta',
+            data: { conversation, userMessage },
+        });
+
+        const [recentMessages, userMemoryFacts, tagGeneration] = await Promise.all([
+            this._chatMessageRepository.findRecentByConversationId(
+                conversation.id,
+                this.CHAT_HISTORY_LIMIT,
+            ),
+            this._userMemoryService.getAllFacts(userId).then((facts) => facts ?? []),
+            this._generateTagsCurrentForMessage(userMessage.content),
+        ]);
+
+        const history = recentMessages
+            .map((msg) => ({
+                role: msg.role,
+                content: msg.content,
+                date: msg.createdAt.toISOString(),
+            }))
+            .reverse();
+
+        const tagsFromLastMessage = tagGeneration.tags;
+        await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
+        const relevantJournalEntries = (await this._getJournalContext(userId, tagsFromLastMessage)) ?? [];
+
+        const prompt = CHAT_STREAM_SYSTEM_PROMPT
+            .replace('{recent_messages}', JSON.stringify(history))
+            .replace('{conversation_summary}', JSON.stringify(conversation.summary ?? ''))
+            .replace('{user_memory}', JSON.stringify(userMemoryFacts))
+            .replace('{journal_context}', JSON.stringify(relevantJournalEntries));
+
+        let fullText = '';
+        let resolvedModel = 'unknown';
+        let streamInputTokens: number | undefined;
+        let streamOutputTokens: number | undefined;
+        let streamTotalTokens: number | undefined;
+
+        const completionRequest = {
+            messages: [
+                { role: AIMessageRole.System, content: prompt },
+                { role: AIMessageRole.User, content: userMessage.content.toString() },
+            ],
+            options: { temperature: 0.7, maxTokens: 1_000 },
+        };
+
+        if (this._aiTextGenerator.generateStream) {
+            for await (const chunk of this._aiTextGenerator.generateStream(completionRequest, signal)) {
+                if (chunk.type === 'delta') {
+                    fullText += chunk.text;
+                    emit({ event: 'delta', data: { text: chunk.text } });
+                } else {
+                    resolvedModel = chunk.model;
+                    streamInputTokens = chunk.inputTokens;
+                    streamOutputTokens = chunk.outputTokens;
+                    streamTotalTokens = chunk.totalTokens;
+                }
+            }
+        } else {
+            const fallback = await this._aiTextGenerator.generate(completionRequest);
+            fullText = fallback.content;
+            resolvedModel = fallback.model;
+            streamInputTokens = fallback.inputTokens;
+            streamOutputTokens = fallback.outputTokens;
+            emit({ event: 'delta', data: { text: fullText } });
+        }
+
+        const trimmedReply = fullText.trim();
+        if (!trimmedReply) {
+            if (signal?.aborted) {
+                return;
+            }
+            throw new BadRequestException('AI Response has no message body.');
+        }
+
+        const assistantMessage = await this._chatMessageRepository.create(
+            conversation.id,
+            ChatRole.ASSISTANT,
+            trimmedReply,
+        );
+
+        let finalConversation = conversation;
+        if (!conversation.title || conversation.title === 'New Chat') {
+            const generatedTitle = await this._generateConversationTitle(
+                userMessage.content,
+                trimmedReply,
+            );
+            const updated = await this._chatConversationRepository.updateById(
+                conversation.id,
+                { title: generatedTitle },
+            );
+            if (updated) {
+                finalConversation = updated;
+                if (!signal?.aborted) {
+                    emit({ event: 'title', data: { conversation: finalConversation } });
+                }
+            }
+        }
+
+        this._conversationSummaryService.updateSummary(conversation.id)
+            .catch((err) => console.log('Failed to update conversation summary', err));
+
+        const inputTokens = (tagGeneration.inputTokens ?? 0) + (streamInputTokens ?? 0);
+        const outputTokens = (tagGeneration.outputTokens ?? 0) + (streamOutputTokens ?? 0);
+        const hasTokenUsage =
+            tagGeneration.inputTokens !== undefined ||
+            streamInputTokens !== undefined ||
+            streamOutputTokens !== undefined;
+
+        if (!signal?.aborted) {
+            emit({
+                event: 'done',
+                data: {
+                    conversation: finalConversation,
+                    assistantMessage,
+                    analytics: {
+                        model: resolvedModel,
+                        durationMs: Date.now() - startedAt,
+                        inputTokens: hasTokenUsage ? inputTokens : undefined,
+                        outputTokens: hasTokenUsage ? outputTokens : undefined,
+                        totalTokens: hasTokenUsage ? streamTotalTokens ?? inputTokens + outputTokens : undefined,
+                        extractedTags: tagsFromLastMessage,
+                        journalContextCount: relevantJournalEntries.length,
+                        generatedAt: assistantMessage.createdAt.toISOString(),
+                    },
+                },
+            });
+        }
+    }
+
+    private async _generateConversationTitle(userText: string, assistantText: string): Promise<string> {
+        const fallbackTitle = userText
+            .split(/\r?\n/, 1)[0]
+            .trim()
+            .slice(0, 60)
+            .trim() || 'New Chat';
+
+        try {
+            const res = await this._aiTextGenerator.generate({
+                messages: [
+                    { role: AIMessageRole.System, content: CHAT_TITLE_PROMPT },
+                    {
+                        role: AIMessageRole.User,
+                        content: `User: ${userText.slice(0, 300)}\nAssistant: ${assistantText.slice(0, 300)}`,
+                    },
+                ],
+                options: { temperature: 0.3, maxTokens: 40 },
+            });
+
+            const cleaned = res.content
+                .split(/\r?\n/, 1)[0]
+                .trim()
+                .replace(/^["'“”]+|["'“”]+$/g, '')
+                .slice(0, 60)
+                .trim();
+
+            return cleaned || fallbackTitle;
+        } catch {
+            return fallbackTitle;
+        }
     }
 
     private _parseJsonContent<T>(

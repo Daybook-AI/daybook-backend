@@ -13,6 +13,41 @@ export interface IChatSendAnalytics {
     generatedAt: string;
 }
 
+export type IChatStreamEvent =
+    | {
+        event: 'meta';
+        data: {
+            conversation: ChatConversation;
+            userMessage: ChatMessage;
+        };
+    }
+    | {
+        event: 'delta';
+        data: {
+            text: string;
+        };
+    }
+    | {
+        event: 'title';
+        data: {
+            conversation: ChatConversation;
+        };
+    }
+    | {
+        event: 'done';
+        data: {
+            conversation: ChatConversation;
+            assistantMessage: ChatMessage;
+            analytics?: IChatSendAnalytics;
+        };
+    }
+    | {
+        event: 'error';
+        data: {
+            message: string;
+        };
+    };
+
 export interface IChatService {
     getConversations(userId: number): Promise<IApiResponse<ChatConversation[]>>;
 
@@ -44,4 +79,12 @@ export interface IChatService {
         messages: ChatMessage[];
         analytics?: IChatSendAnalytics;
     }>>;
+
+    sendMessageStream(
+        userId: number,
+        content: string,
+        conversationId: number | null,
+        emit: (event: IChatStreamEvent) => void,
+        signal?: AbortSignal,
+    ): Promise<void>;
 }
