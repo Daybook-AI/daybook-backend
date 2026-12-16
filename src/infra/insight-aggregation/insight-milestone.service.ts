@@ -216,7 +216,7 @@ export class InsightMilestoneService implements IInsightMilestoneService {
 
         return this.repository.reserveGeneration(
             userId,
-            eligibility.snapshot.latestAnalysisCheckpoint,
+            eligibility.snapshot.latestSuccessfulGenerationCheckpoint,
             triggerReason,
         );
     }

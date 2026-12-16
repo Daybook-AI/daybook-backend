@@ -226,6 +226,14 @@ export const InsightGenerationRunScalarFieldEnum = {
   idempotencyKey: 'idempotencyKey',
   leaseExpiresAt: 'leaseExpiresAt',
   workerId: 'workerId',
+  contextVersion: 'contextVersion',
+  promptVersion: 'promptVersion',
+  durationMs: 'durationMs',
+  createCount: 'createCount',
+  updateCount: 'updateCount',
+  retainCount: 'retainCount',
+  resolveCount: 'resolveCount',
+  validationErrors: 'validationErrors',
   promptTokens: 'promptTokens',
   completionTokens: 'completionTokens',
   totalTokens: 'totalTokens',
@@ -253,6 +261,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {

@@ -135,7 +135,7 @@ describe('InsightMilestoneService', () => {
         });
         expect(repository.reserveGeneration).toHaveBeenCalledWith(
             7,
-            20,
+            0,
             'entry_analysis_completed',
         );
     });

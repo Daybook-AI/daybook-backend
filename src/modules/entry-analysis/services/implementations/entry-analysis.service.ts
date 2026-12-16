@@ -17,6 +17,8 @@ import { IInsightAggregationService } from 'src/infra/insight-aggregation/insigh
 import { INSIGHT_AGGREGATION_SERVICE } from 'src/infra/insight-aggregation/tokens';
 import { IInsightMilestoneService } from 'src/infra/insight-aggregation/insight-milestone.interface';
 import { INSIGHT_MILESTONE_SERVICE } from 'src/infra/insight-aggregation/tokens';
+import { IInsightGenerationService } from 'src/infra/insight-generation/insight-generation.interface';
+import { INSIGHT_GENERATION_SERVICE } from 'src/infra/insight-generation/tokens';
 
 
 @Injectable()
@@ -32,6 +34,8 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         private readonly _insightAggregationService: IInsightAggregationService,
         @Inject(INSIGHT_MILESTONE_SERVICE)
         private readonly _insightMilestoneService: IInsightMilestoneService,
+        @Inject(INSIGHT_GENERATION_SERVICE)
+        private readonly _insightGenerationService: IInsightGenerationService,
 
     ) { }
 
@@ -135,13 +139,21 @@ export class EntryAnalysisService implements IEntryAnalysisService {
 
         void this._insightMilestoneService
             .evaluateEligibility(userId, 'entry_analysis_completed')
-            .then((eligibility) =>
-                this._insightMilestoneService.reserveGeneration(
+            .then(async (eligibility) => {
+                const reservation =
+                    await this._insightMilestoneService.reserveGeneration(
                     userId,
                     eligibility,
                     'entry_analysis_completed',
-                ),
-            )
+                    );
+                if (reservation.reserved && reservation.runId) {
+                    await this._insightGenerationService.processReservedRun(
+                        reservation.runId,
+                        userId,
+                        eligibility.snapshot.latestSuccessfulGenerationCheckpoint,
+                    );
+                }
+            })
             .catch((error) => {
                 console.error(
                     `Insight eligibility evaluation failed for user ${userId}`,

@@ -169,6 +169,14 @@ model InsightGenerationRun {
   idempotencyKey   String?          @unique
   leaseExpiresAt   DateTime?
   workerId         String?
+  contextVersion   Int              @default(0)
+  promptVersion    String?
+  durationMs       Int?
+  createCount      Int              @default(0)
+  updateCount      Int              @default(0)
+  retainCount      Int              @default(0)
+  resolveCount     Int              @default(0)
+  validationErrors Json?
   promptTokens     Int?
   completionTokens Int?
   totalTokens      Int?

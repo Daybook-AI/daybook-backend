@@ -31,6 +31,12 @@ export type InsightGenerationRunAvgAggregateOutputType = {
   userId: number | null
   inputCheckpoint: number | null
   outputCheckpoint: number | null
+  contextVersion: number | null
+  durationMs: number | null
+  createCount: number | null
+  updateCount: number | null
+  retainCount: number | null
+  resolveCount: number | null
   promptTokens: number | null
   completionTokens: number | null
   totalTokens: number | null
@@ -42,6 +48,12 @@ export type InsightGenerationRunSumAggregateOutputType = {
   userId: number | null
   inputCheckpoint: number | null
   outputCheckpoint: number | null
+  contextVersion: number | null
+  durationMs: number | null
+  createCount: number | null
+  updateCount: number | null
+  retainCount: number | null
+  resolveCount: number | null
   promptTokens: number | null
   completionTokens: number | null
   totalTokens: number | null
@@ -59,6 +71,13 @@ export type InsightGenerationRunMinAggregateOutputType = {
   idempotencyKey: string | null
   leaseExpiresAt: Date | null
   workerId: string | null
+  contextVersion: number | null
+  promptVersion: string | null
+  durationMs: number | null
+  createCount: number | null
+  updateCount: number | null
+  retainCount: number | null
+  resolveCount: number | null
   promptTokens: number | null
   completionTokens: number | null
   totalTokens: number | null
@@ -81,6 +100,13 @@ export type InsightGenerationRunMaxAggregateOutputType = {
   idempotencyKey: string | null
   leaseExpiresAt: Date | null
   workerId: string | null
+  contextVersion: number | null
+  promptVersion: string | null
+  durationMs: number | null
+  createCount: number | null
+  updateCount: number | null
+  retainCount: number | null
+  resolveCount: number | null
   promptTokens: number | null
   completionTokens: number | null
   totalTokens: number | null
@@ -103,6 +129,14 @@ export type InsightGenerationRunCountAggregateOutputType = {
   idempotencyKey: number
   leaseExpiresAt: number
   workerId: number
+  contextVersion: number
+  promptVersion: number
+  durationMs: number
+  createCount: number
+  updateCount: number
+  retainCount: number
+  resolveCount: number
+  validationErrors: number
   promptTokens: number
   completionTokens: number
   totalTokens: number
@@ -121,6 +155,12 @@ export type InsightGenerationRunAvgAggregateInputType = {
   userId?: true
   inputCheckpoint?: true
   outputCheckpoint?: true
+  contextVersion?: true
+  durationMs?: true
+  createCount?: true
+  updateCount?: true
+  retainCount?: true
+  resolveCount?: true
   promptTokens?: true
   completionTokens?: true
   totalTokens?: true
@@ -132,6 +172,12 @@ export type InsightGenerationRunSumAggregateInputType = {
   userId?: true
   inputCheckpoint?: true
   outputCheckpoint?: true
+  contextVersion?: true
+  durationMs?: true
+  createCount?: true
+  updateCount?: true
+  retainCount?: true
+  resolveCount?: true
   promptTokens?: true
   completionTokens?: true
   totalTokens?: true
@@ -149,6 +195,13 @@ export type InsightGenerationRunMinAggregateInputType = {
   idempotencyKey?: true
   leaseExpiresAt?: true
   workerId?: true
+  contextVersion?: true
+  promptVersion?: true
+  durationMs?: true
+  createCount?: true
+  updateCount?: true
+  retainCount?: true
+  resolveCount?: true
   promptTokens?: true
   completionTokens?: true
   totalTokens?: true
@@ -171,6 +224,13 @@ export type InsightGenerationRunMaxAggregateInputType = {
   idempotencyKey?: true
   leaseExpiresAt?: true
   workerId?: true
+  contextVersion?: true
+  promptVersion?: true
+  durationMs?: true
+  createCount?: true
+  updateCount?: true
+  retainCount?: true
+  resolveCount?: true
   promptTokens?: true
   completionTokens?: true
   totalTokens?: true
@@ -193,6 +253,14 @@ export type InsightGenerationRunCountAggregateInputType = {
   idempotencyKey?: true
   leaseExpiresAt?: true
   workerId?: true
+  contextVersion?: true
+  promptVersion?: true
+  durationMs?: true
+  createCount?: true
+  updateCount?: true
+  retainCount?: true
+  resolveCount?: true
+  validationErrors?: true
   promptTokens?: true
   completionTokens?: true
   totalTokens?: true
@@ -302,6 +370,14 @@ export type InsightGenerationRunGroupByOutputType = {
   idempotencyKey: string | null
   leaseExpiresAt: Date | null
   workerId: string | null
+  contextVersion: number
+  promptVersion: string | null
+  durationMs: number | null
+  createCount: number
+  updateCount: number
+  retainCount: number
+  resolveCount: number
+  validationErrors: runtime.JsonValue | null
   promptTokens: number | null
   completionTokens: number | null
   totalTokens: number | null
@@ -347,6 +423,14 @@ export type InsightGenerationRunWhereInput = {
   idempotencyKey?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
   workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  contextVersion?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  promptVersion?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  durationMs?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
+  createCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  updateCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  retainCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  resolveCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  validationErrors?: Prisma.JsonNullableFilter<"InsightGenerationRun">
   promptTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   completionTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   totalTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -371,6 +455,14 @@ export type InsightGenerationRunOrderByWithRelationInput = {
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   workerId?: Prisma.SortOrderInput | Prisma.SortOrder
+  contextVersion?: Prisma.SortOrder
+  promptVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  durationMs?: Prisma.SortOrderInput | Prisma.SortOrder
+  createCount?: Prisma.SortOrder
+  updateCount?: Prisma.SortOrder
+  retainCount?: Prisma.SortOrder
+  resolveCount?: Prisma.SortOrder
+  validationErrors?: Prisma.SortOrderInput | Prisma.SortOrder
   promptTokens?: Prisma.SortOrderInput | Prisma.SortOrder
   completionTokens?: Prisma.SortOrderInput | Prisma.SortOrder
   totalTokens?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -398,6 +490,14 @@ export type InsightGenerationRunWhereUniqueInput = Prisma.AtLeast<{
   modelUsed?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
   workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  contextVersion?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  promptVersion?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  durationMs?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
+  createCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  updateCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  retainCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  resolveCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  validationErrors?: Prisma.JsonNullableFilter<"InsightGenerationRun">
   promptTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   completionTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   totalTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -422,6 +522,14 @@ export type InsightGenerationRunOrderByWithAggregationInput = {
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   workerId?: Prisma.SortOrderInput | Prisma.SortOrder
+  contextVersion?: Prisma.SortOrder
+  promptVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  durationMs?: Prisma.SortOrderInput | Prisma.SortOrder
+  createCount?: Prisma.SortOrder
+  updateCount?: Prisma.SortOrder
+  retainCount?: Prisma.SortOrder
+  resolveCount?: Prisma.SortOrder
+  validationErrors?: Prisma.SortOrderInput | Prisma.SortOrder
   promptTokens?: Prisma.SortOrderInput | Prisma.SortOrder
   completionTokens?: Prisma.SortOrderInput | Prisma.SortOrder
   totalTokens?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -452,6 +560,14 @@ export type InsightGenerationRunScalarWhereWithAggregatesInput = {
   idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"InsightGenerationRun"> | Date | string | null
   workerId?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
+  contextVersion?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
+  promptVersion?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
+  durationMs?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
+  createCount?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
+  updateCount?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
+  retainCount?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
+  resolveCount?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
+  validationErrors?: Prisma.JsonNullableWithAggregatesFilter<"InsightGenerationRun">
   promptTokens?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
   completionTokens?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
   totalTokens?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
@@ -472,6 +588,14 @@ export type InsightGenerationRunCreateInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  contextVersion?: number
+  promptVersion?: string | null
+  durationMs?: number | null
+  createCount?: number
+  updateCount?: number
+  retainCount?: number
+  resolveCount?: number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -496,6 +620,14 @@ export type InsightGenerationRunUncheckedCreateInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  contextVersion?: number
+  promptVersion?: string | null
+  durationMs?: number | null
+  createCount?: number
+  updateCount?: number
+  retainCount?: number
+  resolveCount?: number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -517,6 +649,14 @@ export type InsightGenerationRunUpdateInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -541,6 +681,14 @@ export type InsightGenerationRunUncheckedUpdateInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -564,6 +712,14 @@ export type InsightGenerationRunCreateManyInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  contextVersion?: number
+  promptVersion?: string | null
+  durationMs?: number | null
+  createCount?: number
+  updateCount?: number
+  retainCount?: number
+  resolveCount?: number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -584,6 +740,14 @@ export type InsightGenerationRunUpdateManyMutationInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -606,6 +770,14 @@ export type InsightGenerationRunUncheckedUpdateManyInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -643,6 +815,14 @@ export type InsightGenerationRunCountOrderByAggregateInput = {
   idempotencyKey?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   workerId?: Prisma.SortOrder
+  contextVersion?: Prisma.SortOrder
+  promptVersion?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  createCount?: Prisma.SortOrder
+  updateCount?: Prisma.SortOrder
+  retainCount?: Prisma.SortOrder
+  resolveCount?: Prisma.SortOrder
+  validationErrors?: Prisma.SortOrder
   promptTokens?: Prisma.SortOrder
   completionTokens?: Prisma.SortOrder
   totalTokens?: Prisma.SortOrder
@@ -659,6 +839,12 @@ export type InsightGenerationRunAvgOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   inputCheckpoint?: Prisma.SortOrder
   outputCheckpoint?: Prisma.SortOrder
+  contextVersion?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  createCount?: Prisma.SortOrder
+  updateCount?: Prisma.SortOrder
+  retainCount?: Prisma.SortOrder
+  resolveCount?: Prisma.SortOrder
   promptTokens?: Prisma.SortOrder
   completionTokens?: Prisma.SortOrder
   totalTokens?: Prisma.SortOrder
@@ -676,6 +862,13 @@ export type InsightGenerationRunMaxOrderByAggregateInput = {
   idempotencyKey?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   workerId?: Prisma.SortOrder
+  contextVersion?: Prisma.SortOrder
+  promptVersion?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  createCount?: Prisma.SortOrder
+  updateCount?: Prisma.SortOrder
+  retainCount?: Prisma.SortOrder
+  resolveCount?: Prisma.SortOrder
   promptTokens?: Prisma.SortOrder
   completionTokens?: Prisma.SortOrder
   totalTokens?: Prisma.SortOrder
@@ -698,6 +891,13 @@ export type InsightGenerationRunMinOrderByAggregateInput = {
   idempotencyKey?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   workerId?: Prisma.SortOrder
+  contextVersion?: Prisma.SortOrder
+  promptVersion?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  createCount?: Prisma.SortOrder
+  updateCount?: Prisma.SortOrder
+  retainCount?: Prisma.SortOrder
+  resolveCount?: Prisma.SortOrder
   promptTokens?: Prisma.SortOrder
   completionTokens?: Prisma.SortOrder
   totalTokens?: Prisma.SortOrder
@@ -714,6 +914,12 @@ export type InsightGenerationRunSumOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   inputCheckpoint?: Prisma.SortOrder
   outputCheckpoint?: Prisma.SortOrder
+  contextVersion?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  createCount?: Prisma.SortOrder
+  updateCount?: Prisma.SortOrder
+  retainCount?: Prisma.SortOrder
+  resolveCount?: Prisma.SortOrder
   promptTokens?: Prisma.SortOrder
   completionTokens?: Prisma.SortOrder
   totalTokens?: Prisma.SortOrder
@@ -799,6 +1005,14 @@ export type InsightGenerationRunCreateWithoutUserInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  contextVersion?: number
+  promptVersion?: string | null
+  durationMs?: number | null
+  createCount?: number
+  updateCount?: number
+  retainCount?: number
+  resolveCount?: number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -821,6 +1035,14 @@ export type InsightGenerationRunUncheckedCreateWithoutUserInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  contextVersion?: number
+  promptVersion?: string | null
+  durationMs?: number | null
+  createCount?: number
+  updateCount?: number
+  retainCount?: number
+  resolveCount?: number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -873,6 +1095,14 @@ export type InsightGenerationRunScalarWhereInput = {
   idempotencyKey?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
   workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  contextVersion?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  promptVersion?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  durationMs?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
+  createCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  updateCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  retainCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  resolveCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  validationErrors?: Prisma.JsonNullableFilter<"InsightGenerationRun">
   promptTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   completionTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   totalTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -893,6 +1123,14 @@ export type InsightGenerationRunCreateWithoutInsightsInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  contextVersion?: number
+  promptVersion?: string | null
+  durationMs?: number | null
+  createCount?: number
+  updateCount?: number
+  retainCount?: number
+  resolveCount?: number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -916,6 +1154,14 @@ export type InsightGenerationRunUncheckedCreateWithoutInsightsInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  contextVersion?: number
+  promptVersion?: string | null
+  durationMs?: number | null
+  createCount?: number
+  updateCount?: number
+  retainCount?: number
+  resolveCount?: number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -952,6 +1198,14 @@ export type InsightGenerationRunUpdateWithoutInsightsInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -975,6 +1229,14 @@ export type InsightGenerationRunUncheckedUpdateWithoutInsightsInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -996,6 +1258,14 @@ export type InsightGenerationRunCreateManyUserInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  contextVersion?: number
+  promptVersion?: string | null
+  durationMs?: number | null
+  createCount?: number
+  updateCount?: number
+  retainCount?: number
+  resolveCount?: number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -1016,6 +1286,14 @@ export type InsightGenerationRunUpdateWithoutUserInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1038,6 +1316,14 @@ export type InsightGenerationRunUncheckedUpdateWithoutUserInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1060,6 +1346,14 @@ export type InsightGenerationRunUncheckedUpdateManyWithoutUserInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createCount?: Prisma.IntFieldUpdateOperationsInput | number
+  updateCount?: Prisma.IntFieldUpdateOperationsInput | number
+  retainCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resolveCount?: Prisma.IntFieldUpdateOperationsInput | number
+  validationErrors?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1113,6 +1407,14 @@ export type InsightGenerationRunSelect<ExtArgs extends runtime.Types.Extensions.
   idempotencyKey?: boolean
   leaseExpiresAt?: boolean
   workerId?: boolean
+  contextVersion?: boolean
+  promptVersion?: boolean
+  durationMs?: boolean
+  createCount?: boolean
+  updateCount?: boolean
+  retainCount?: boolean
+  resolveCount?: boolean
+  validationErrors?: boolean
   promptTokens?: boolean
   completionTokens?: boolean
   totalTokens?: boolean
@@ -1138,6 +1440,14 @@ export type InsightGenerationRunSelectCreateManyAndReturn<ExtArgs extends runtim
   idempotencyKey?: boolean
   leaseExpiresAt?: boolean
   workerId?: boolean
+  contextVersion?: boolean
+  promptVersion?: boolean
+  durationMs?: boolean
+  createCount?: boolean
+  updateCount?: boolean
+  retainCount?: boolean
+  resolveCount?: boolean
+  validationErrors?: boolean
   promptTokens?: boolean
   completionTokens?: boolean
   totalTokens?: boolean
@@ -1161,6 +1471,14 @@ export type InsightGenerationRunSelectUpdateManyAndReturn<ExtArgs extends runtim
   idempotencyKey?: boolean
   leaseExpiresAt?: boolean
   workerId?: boolean
+  contextVersion?: boolean
+  promptVersion?: boolean
+  durationMs?: boolean
+  createCount?: boolean
+  updateCount?: boolean
+  retainCount?: boolean
+  resolveCount?: boolean
+  validationErrors?: boolean
   promptTokens?: boolean
   completionTokens?: boolean
   totalTokens?: boolean
@@ -1184,6 +1502,14 @@ export type InsightGenerationRunSelectScalar = {
   idempotencyKey?: boolean
   leaseExpiresAt?: boolean
   workerId?: boolean
+  contextVersion?: boolean
+  promptVersion?: boolean
+  durationMs?: boolean
+  createCount?: boolean
+  updateCount?: boolean
+  retainCount?: boolean
+  resolveCount?: boolean
+  validationErrors?: boolean
   promptTokens?: boolean
   completionTokens?: boolean
   totalTokens?: boolean
@@ -1195,7 +1521,7 @@ export type InsightGenerationRunSelectScalar = {
   updatedAt?: boolean
 }
 
-export type InsightGenerationRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "triggerReason" | "inputCheckpoint" | "outputCheckpoint" | "status" | "modelUsed" | "idempotencyKey" | "leaseExpiresAt" | "workerId" | "promptTokens" | "completionTokens" | "totalTokens" | "estimatedCost" | "errorMessage" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["insightGenerationRun"]>
+export type InsightGenerationRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "triggerReason" | "inputCheckpoint" | "outputCheckpoint" | "status" | "modelUsed" | "idempotencyKey" | "leaseExpiresAt" | "workerId" | "contextVersion" | "promptVersion" | "durationMs" | "createCount" | "updateCount" | "retainCount" | "resolveCount" | "validationErrors" | "promptTokens" | "completionTokens" | "totalTokens" | "estimatedCost" | "errorMessage" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["insightGenerationRun"]>
 export type InsightGenerationRunInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   insights?: boolean | Prisma.InsightGenerationRun$insightsArgs<ExtArgs>
@@ -1225,6 +1551,14 @@ export type $InsightGenerationRunPayload<ExtArgs extends runtime.Types.Extension
     idempotencyKey: string | null
     leaseExpiresAt: Date | null
     workerId: string | null
+    contextVersion: number
+    promptVersion: string | null
+    durationMs: number | null
+    createCount: number
+    updateCount: number
+    retainCount: number
+    resolveCount: number
+    validationErrors: runtime.JsonValue | null
     promptTokens: number | null
     completionTokens: number | null
     totalTokens: number | null
@@ -1669,6 +2003,14 @@ export interface InsightGenerationRunFieldRefs {
   readonly idempotencyKey: Prisma.FieldRef<"InsightGenerationRun", 'String'>
   readonly leaseExpiresAt: Prisma.FieldRef<"InsightGenerationRun", 'DateTime'>
   readonly workerId: Prisma.FieldRef<"InsightGenerationRun", 'String'>
+  readonly contextVersion: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
+  readonly promptVersion: Prisma.FieldRef<"InsightGenerationRun", 'String'>
+  readonly durationMs: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
+  readonly createCount: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
+  readonly updateCount: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
+  readonly retainCount: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
+  readonly resolveCount: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
+  readonly validationErrors: Prisma.FieldRef<"InsightGenerationRun", 'Json'>
   readonly promptTokens: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
   readonly completionTokens: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
   readonly totalTokens: Prisma.FieldRef<"InsightGenerationRun", 'Int'>

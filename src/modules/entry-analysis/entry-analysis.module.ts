@@ -7,9 +7,15 @@ import { InsightAggregationModule } from 'src/infra/insight-aggregation/insight-
 import { EntryAnalysisController } from 'src/modules/entry-analysis/controllers/entry-analysis.controller';
 import { EntryAnalysisService } from 'src/modules/entry-analysis/services/implementations/entry-analysis.service';
 import { JournalModule } from 'src/modules/journal/journal.module';
+import { InsightGenerationModule } from 'src/infra/insight-generation/insight-generation.module';
 
 @Module({
-    imports: [JournalModule, AIModule, InsightAggregationModule],
+    imports: [
+        JournalModule,
+        AIModule,
+        InsightAggregationModule,
+        InsightGenerationModule,
+    ],
     controllers: [EntryAnalysisController],
     providers: [
         EntryAnalysisService,
