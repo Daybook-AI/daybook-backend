@@ -6,8 +6,12 @@
     "experimentalDecorators": true,
     "baseUrl": "./src",
     "paths": {
-      "src/*": ["*"],
-      "generated/*": ["../generated/*"]
+      "src/*": [
+        "*"
+      ],
+      "generated/*": [
+        "../generated/*"
+      ]
     },
     "outDir": "./dist",
     // "paths": {
@@ -33,5 +37,16 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "noImplicitOverride": true
-  }
+  },
+  // "include": [
+  //   "src/**/*.ts",
+  //   // "src/**/*.spec.ts",
+  //   // "test/**/*.ts"
+  // ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/*.spec.ts",
+    "test/**/*.ts"
+  ]
 }

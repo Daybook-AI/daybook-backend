@@ -4,7 +4,7 @@ export enum ErrorMessagesEnum {
 
     EmailConflictErrorMessage = 'Email already exists.',
     EmailSentFailed = 'Failed to send email',
-    OtpVerificationFailed = 'Invalid Opt',
+    OtpVerificationFailed = 'Invalid or expired OTP',
     EmailNotExist = 'Email does not exist.',
     ResetLinkFailed = 'Failed to generate reset link',
     ResentLinkExpired = 'This password reset link has expired. Please request a new one to reset your password.',
@@ -16,7 +16,7 @@ export enum ErrorMessagesEnum {
 
     AccessTokenMissing = 'Access token is missing',
     InvalidAccessToken = 'Invalid access token payload',
-    ExpiredAcccesToken = 'Invalid or expired access token',
+    ExpiredAccessToken = 'Invalid or expired access token',
 
     RefreshTokenMissing = 'Refresh token is missing',
     InvalidRefreshToken = 'Invalid refresh token payload',

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, InternalServerErrorException, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { AUTH_SERVICE } from 'src/core/tokens/service.token';
-import { ChangePasswordDto, EmailDto, LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from 'src/modules/auth/dtos/auth.dto';
+import { ChangePasswordDto, EmailDto, LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from 'src/modules/auth/dto/auth.dto';
 import { AccessTokenGuard } from 'src/core/guards/access-token.guard';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
 import { Public } from 'src/core/decorators/public.decorator';
@@ -72,7 +72,7 @@ export class AuthController {
     @Public()
     @Post('verify-otp')
     async verifyOtp(@Body() otpVerifyPayload: OtpVerifyPayloadDto): Promise<IResponse> {
-        return await this._authService.veryfyOtp(otpVerifyPayload);
+        return await this._authService.verifyOtp(otpVerifyPayload);
     }
 
     @Public()

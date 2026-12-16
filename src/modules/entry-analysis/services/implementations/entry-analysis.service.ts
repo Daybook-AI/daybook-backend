@@ -4,7 +4,7 @@ import { IResponse } from 'src/core/common/interface';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
 import { IEntryAnalysis, IEntryAnalysisContentApiResponse } from 'src/core/interfaces/entry-analysis.interface';
 import { JournalContentType } from 'src/core/interfaces/journal.interface';
-import { IEntryAnalysisReposiotry } from 'src/core/repositories/interface/entry-analysis-repo.interface';
+import { IEntryAnalysisRepository } from 'src/core/repositories/interface/entry-analysis-repo.interface';
 import { IJournalRepository } from 'src/core/repositories/interface/journal-repo.interface';
 import { ENTRY_ANALYSIS_REPOSITORY, JOURNAL_REPOSITORY } from 'src/core/tokens/repository.token';
 import { createContentHash } from 'src/core/utility/implementation/content-hash';
@@ -23,7 +23,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         @Inject(JOURNAL_REPOSITORY)
         private readonly _journalRepository: IJournalRepository,
         @Inject(ENTRY_ANALYSIS_REPOSITORY)
-        private readonly _entryAnalysisRepository: IEntryAnalysisReposiotry,
+        private readonly _entryAnalysisRepository: IEntryAnalysisRepository,
 
     ) { }
 
@@ -120,7 +120,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         };
     }
 
-    async getEntryAnalysisByTagsandUserId(userId: number, tags: string[]): Promise<IEntryAnalysis[]> {
+    async getEntryAnalysisByTagsAndUserId(userId: number, tags: string[]): Promise<IEntryAnalysis[]> {
         return await this._entryAnalysisRepository.findMatchingTagsByUserId(userId, tags);
     }
 

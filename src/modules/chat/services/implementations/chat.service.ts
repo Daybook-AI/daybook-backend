@@ -245,7 +245,7 @@ export class ChatService implements IChatService {
         const tagsFromLastMessage = await this._generateTagsCurrentForMessage(userMessage.content);
         await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
 
-        const releventJournalEnrties = await this._getJournalContext(userId, tagsFromLastMessage) ?? [];
+        const relevantJournalEntries = await this._getJournalContext(userId, tagsFromLastMessage) ?? [];
 
         const conversationSummary = conversation.summary ?? '';
 
@@ -253,7 +253,7 @@ export class ChatService implements IChatService {
             .replace('{recent_messages}', JSON.stringify(history))
             .replace('{conversation_summary}', JSON.stringify(conversationSummary))
             .replace('{user_memory}', JSON.stringify(userMemoryFacts))
-            .replace('{journal_context}', JSON.stringify(releventJournalEnrties))
+            .replace('{journal_context}', JSON.stringify(relevantJournalEntries))
             .replace('{current_conversation_title}', JSON.stringify(conversation.title));
 
         const response = await this._aiTextGenerator.generate({
@@ -351,7 +351,7 @@ export class ChatService implements IChatService {
     }
 
     private async _getJournalContext(userId: number, tags: string[]) {
-        const matchedJournalEntries = await this._entryAnalysisService.getEntryAnalysisByTagsandUserId(userId, tags);
+        const matchedJournalEntries = await this._entryAnalysisService.getEntryAnalysisByTagsAndUserId(userId, tags);
         return matchedJournalEntries.map(entries => ({
             date: entries.createdAt.toISOString().split('T')[0],
             summary: entries.summary,
