@@ -5,6 +5,7 @@ import OpenAI from 'openai';
 
 import type { IAICompletionRequest } from '../interfaces/ai-completion.types';
 import { OpenRouterAIService } from './openrouter-ai.service';
+import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
 
 jest.mock('openai', () => ({
     __esModule: true,
@@ -20,7 +21,7 @@ jest.mock('openai', () => ({
 const apiKey = 'openrouter-test-key';
 const model = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 const request: IAICompletionRequest = {
-    messages: [{ role: 'user', content: 'Test prompt' }],
+    messages: [{ role: AIMessageRole.User, content: 'Test prompt' }],
 };
 
 function createService(config: Record<string, string | undefined> = {}) {

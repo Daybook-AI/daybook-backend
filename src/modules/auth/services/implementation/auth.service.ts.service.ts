@@ -17,6 +17,8 @@ import type { IAccessTokenUtility, IRefreshTokenUtility } from 'src/core/utility
 import type { IEmailService } from 'src/infra/interface/email-service.interface';
 import type { IOtpService } from 'src/infra/interface/otp-service.interface';
 import { ConfigService } from '@nestjs/config';
+import { UserRole } from 'src/core/enums/user-role.enum';
+import { ResponseStatus } from 'src/core/enums/response-status.enum';
 
 @Injectable()
 export class AuthService implements IAuthService {
@@ -41,7 +43,7 @@ export class AuthService implements IAuthService {
     generateAccessToken(id: number, email: string, sessionId: string): string {
         return this._accessTokenUtility.generateAccessToken({
             email,
-            role: 'user',
+            role: UserRole.User,
             userId: id,
         }, sessionId);
     }
@@ -50,7 +52,7 @@ export class AuthService implements IAuthService {
         const { token, jti, expiresInSeconds } =
             this._refreshTokenUtility.generateRefreshToken({
                 email: email,
-                role: 'user',
+                role: UserRole.User,
                 userId: id,
             });
 
@@ -72,7 +74,7 @@ export class AuthService implements IAuthService {
         });
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.AccountCreation,
             data: newUser
         }
@@ -86,7 +88,7 @@ export class AuthService implements IAuthService {
         await this._emailService.sendOtp(email, otp);
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.OtpSent
         }
     }
@@ -94,7 +96,9 @@ export class AuthService implements IAuthService {
     async veryfyOtp({ email, otp }: OtpVerifyPayloadDto): Promise<IResponse> {
         const isemailVerfied = await this._otpService.verifyOtp(email, otp);
         return {
-            status: isemailVerfied ? 'success' : 'failed',
+            status: isemailVerfied
+                ? ResponseStatus.Success
+                : ResponseStatus.Failed,
             message: isemailVerfied
                 ? SuccessMessagesEnum.OtpVerified
                 : ErrorMessagesEnum.OtpVerificationFailed
@@ -115,7 +119,7 @@ export class AuthService implements IAuthService {
         }
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.LoginSuccess,
             data: clientData
         }
@@ -138,7 +142,7 @@ export class AuthService implements IAuthService {
             updatedAt: user.updatedAt,
         };
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.FetchUserSuccess,
             data: clientUser,
         };
@@ -163,12 +167,12 @@ export class AuthService implements IAuthService {
 
         const next = this._refreshTokenUtility.generateRefreshToken({
             email: user.email,
-            role: 'user',
+            role: UserRole.User,
             userId: user.id,
         });
         const accessToken = this._accessTokenUtility.generateAccessToken({
             email: user.email,
-            role: 'user',
+            role: UserRole.User,
             userId: user.id,
         }, next.jti);
         const rotated = await this._redisService.rotateRefreshSession(

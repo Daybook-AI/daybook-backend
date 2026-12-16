@@ -2,6 +2,8 @@ import { Injectable, Inject, Logger, InternalServerErrorException, } from '@nest
 import { ConfigService } from '@nestjs/config';
 
 import { ChatRole } from 'generated/prisma/enums';
+import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+import { ConversationSummaryAction } from 'src/core/enums/conversation-summary.enum';
 
 import { IChatConversationRepository } from 'src/core/repositories/interface/chat-conversation-repo.interface';
 import { IChatMessageRepository } from 'src/core/repositories/interface/chat-message-repo.interface';
@@ -199,11 +201,11 @@ export class ConversationSummaryService implements IConversationSummaryService {
         const response = await this._aiTextGenerator.generate({
             messages: [
                 {
-                    role: 'system',
+                    role: AIMessageRole.System,
                     content: prompt,
                 },
                 {
-                    role: 'user',
+                    role: AIMessageRole.User,
                     content: 'Extract the important new information.',
                 },
             ],
@@ -220,7 +222,7 @@ export class ConversationSummaryService implements IConversationSummaryService {
 
         const result = response.content.trim();
 
-        if (result.toUpperCase() === 'NO_UPDATE') {
+        if (result.toUpperCase() === ConversationSummaryAction.NoUpdate) {
             return '';
         }
 
@@ -259,11 +261,11 @@ export class ConversationSummaryService implements IConversationSummaryService {
         const response = await this._aiTextGenerator.generate({
             messages: [
                 {
-                    role: 'system',
+                    role: AIMessageRole.System,
                     content: prompt,
                 },
                 {
-                    role: 'user',
+                    role: AIMessageRole.User,
                     content: 'Compress the conversation memory.',
                 },
             ],

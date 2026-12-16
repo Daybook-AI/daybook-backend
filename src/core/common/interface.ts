@@ -1,11 +1,13 @@
+import { ResponseStatus } from '../enums/response-status.enum';
+
 export interface IResponse<T = null> {
-    status: 'success' | 'failed';
+    status: ResponseStatus.Success | ResponseStatus.Failed;
     message: string;
     data?: T
 }
 
 export interface IApiResponse<T = null> {
-    status: 'success' | 'error';
+    status: ResponseStatus.Success | ResponseStatus.Error;
     message: string;
     data: T;
 }

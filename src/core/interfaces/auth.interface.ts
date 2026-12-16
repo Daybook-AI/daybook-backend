@@ -1,4 +1,6 @@
-export type UserRole = 'user' | 'admin';
+import { UserRole } from 'src/core/enums/user-role.enum';
+
+export { UserRole };
 
 export enum JwtType {
     ACCESS = 'access',

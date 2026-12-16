@@ -44,6 +44,9 @@ export class NvidiaAIService implements IAITextGenerator {
                 messages: request.messages,
                 temperature: request.options?.temperature ?? 0.3,
                 max_tokens: request.options?.maxTokens ?? 1_000,
+                ...(request.options?.responseFormat
+                    ? { response_format: request.options.responseFormat }
+                    : {}),
             });
 
             const content = response.choices[0]?.message?.content;

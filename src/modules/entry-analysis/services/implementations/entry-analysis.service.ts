@@ -13,6 +13,16 @@ import { ENTRY_ANALYSIS_SYSTEM_PROMPT } from 'src/infra/ai/prompts/entry-analysi
 import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
 import { ANALYSIS_THEMES, EMOTIONAL_TONES } from 'src/core/common/analysis-taxonamy';
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
+import { IInsightAggregationService } from 'src/infra/insight-aggregation/insight-aggregation-service.interface';
+import { INSIGHT_AGGREGATION_SERVICE } from 'src/infra/insight-aggregation/tokens';
+import { IInsightMilestoneService } from 'src/infra/insight-aggregation/insight-milestone.interface';
+import { INSIGHT_MILESTONE_SERVICE } from 'src/infra/insight-aggregation/tokens';
+import { IInsightGenerationService } from 'src/infra/insight-generation/insight-generation.interface';
+import { INSIGHT_GENERATION_SERVICE } from 'src/infra/insight-generation/tokens';
+import { ResponseStatus } from 'src/core/enums/response-status.enum';
+import { SuccessMessagesEnum } from 'src/core/enums/success.enum';
+import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+import { InsightGenerationTriggerReason } from 'src/core/enums/insight.enum';
 
 
 @Injectable()
@@ -24,6 +34,12 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         private readonly _journalRepository: IJournalRepository,
         @Inject(ENTRY_ANALYSIS_REPOSITORY)
         private readonly _entryAnalysisRepository: IEntryAnalysisReposiotry,
+        @Inject(INSIGHT_AGGREGATION_SERVICE)
+        private readonly _insightAggregationService: IInsightAggregationService,
+        @Inject(INSIGHT_MILESTONE_SERVICE)
+        private readonly _insightMilestoneService: IInsightMilestoneService,
+        @Inject(INSIGHT_GENERATION_SERVICE)
+        private readonly _insightGenerationService: IInsightGenerationService,
 
     ) { }
 
@@ -65,8 +81,8 @@ export class EntryAnalysisService implements IEntryAnalysisService {
 
         if (existingAnalysis) {
             return {
-                status: 'success',
-                message: 'Existing analysis fetched',
+                status: ResponseStatus.Success,
+                message: SuccessMessagesEnum.EntryAnalysisExisting,
                 data: getEntryAnalysisResponse(existingAnalysis),
             };
         }
@@ -78,11 +94,11 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         const result = await this._aiTextGenerator.generate({
             messages: [
                 {
-                    role: 'system',
+                    role: AIMessageRole.System,
                     content: prompt,
                 },
                 {
-                    role: 'user',
+                    role: AIMessageRole.User,
                     content: journalContent,
                 },
             ],
@@ -98,7 +114,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             analysisContent = JSON.parse(result.content);
         } catch {
             throw new InternalServerErrorException(
-                'Failed to parse AI analysis response',
+                ErrorMessagesEnum.EntryAnalysisParseFailed,
             );
         }
 
@@ -113,9 +129,48 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             aiModel: result.model,
         });
 
+        await this._insightAggregationService.incrementPendingEntries(userId);
+
+        // Trigger aggregation in the background
+        this._insightAggregationService
+            .maybeAggregate(userId)
+            .catch((error) => {
+                console.error(
+                    `Insight aggregation failed for user ${userId}`,
+                    error.stack,
+                );
+            });
+
+        void this._insightMilestoneService
+            .evaluateEligibility(
+                userId,
+                InsightGenerationTriggerReason.EntryAnalysisCompleted,
+            )
+            .then(async (eligibility) => {
+                const reservation =
+                    await this._insightMilestoneService.reserveGeneration(
+                    userId,
+                    eligibility,
+                    InsightGenerationTriggerReason.EntryAnalysisCompleted,
+                    );
+                if (reservation.reserved && reservation.runId) {
+                    await this._insightGenerationService.processReservedRun(
+                        reservation.runId,
+                        userId,
+                        eligibility.snapshot.latestSuccessfulGenerationCheckpoint,
+                    );
+                }
+            })
+            .catch((error) => {
+                console.error(
+                    `Insight eligibility evaluation failed for user ${userId}`,
+                    error instanceof Error ? error.stack : error,
+                );
+            });
+            
         return {
-            status: 'success',
-            message: 'Analysis generated successfully',
+            status: ResponseStatus.Success,
+            message: SuccessMessagesEnum.EntryAnalysisGenerated,
             data: getEntryAnalysisResponse(savedAnalysis),
         };
     }

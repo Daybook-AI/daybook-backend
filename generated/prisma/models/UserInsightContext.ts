@@ -31,6 +31,7 @@ export type UserInsightContextAvgAggregateOutputType = {
   userId: number | null
   pendingEntries: number | null
   totalAnalyzedEntries: number | null
+  lastSuccessfulGenerationCheckpoint: number | null
   lastAggregatedVersion: number | null
   lastGenerationCheckpoint: number | null
 }
@@ -40,6 +41,7 @@ export type UserInsightContextSumAggregateOutputType = {
   userId: number | null
   pendingEntries: number | null
   totalAnalyzedEntries: number | null
+  lastSuccessfulGenerationCheckpoint: number | null
   lastAggregatedVersion: number | null
   lastGenerationCheckpoint: number | null
 }
@@ -50,6 +52,9 @@ export type UserInsightContextMinAggregateOutputType = {
   pendingEntries: number | null
   totalAnalyzedEntries: number | null
   lastGeneratedAt: Date | null
+  lastAggregatedAt: Date | null
+  lastSuccessfulGenerationAt: Date | null
+  lastSuccessfulGenerationCheckpoint: number | null
   lastAggregatedVersion: number | null
   lastGenerationCheckpoint: number | null
   updatedAt: Date | null
@@ -62,6 +67,9 @@ export type UserInsightContextMaxAggregateOutputType = {
   pendingEntries: number | null
   totalAnalyzedEntries: number | null
   lastGeneratedAt: Date | null
+  lastAggregatedAt: Date | null
+  lastSuccessfulGenerationAt: Date | null
+  lastSuccessfulGenerationCheckpoint: number | null
   lastAggregatedVersion: number | null
   lastGenerationCheckpoint: number | null
   updatedAt: Date | null
@@ -75,6 +83,9 @@ export type UserInsightContextCountAggregateOutputType = {
   pendingEntries: number
   totalAnalyzedEntries: number
   lastGeneratedAt: number
+  lastAggregatedAt: number
+  lastSuccessfulGenerationAt: number
+  lastSuccessfulGenerationCheckpoint: number
   lastAggregatedVersion: number
   lastGenerationCheckpoint: number
   updatedAt: number
@@ -88,6 +99,7 @@ export type UserInsightContextAvgAggregateInputType = {
   userId?: true
   pendingEntries?: true
   totalAnalyzedEntries?: true
+  lastSuccessfulGenerationCheckpoint?: true
   lastAggregatedVersion?: true
   lastGenerationCheckpoint?: true
 }
@@ -97,6 +109,7 @@ export type UserInsightContextSumAggregateInputType = {
   userId?: true
   pendingEntries?: true
   totalAnalyzedEntries?: true
+  lastSuccessfulGenerationCheckpoint?: true
   lastAggregatedVersion?: true
   lastGenerationCheckpoint?: true
 }
@@ -107,6 +120,9 @@ export type UserInsightContextMinAggregateInputType = {
   pendingEntries?: true
   totalAnalyzedEntries?: true
   lastGeneratedAt?: true
+  lastAggregatedAt?: true
+  lastSuccessfulGenerationAt?: true
+  lastSuccessfulGenerationCheckpoint?: true
   lastAggregatedVersion?: true
   lastGenerationCheckpoint?: true
   updatedAt?: true
@@ -119,6 +135,9 @@ export type UserInsightContextMaxAggregateInputType = {
   pendingEntries?: true
   totalAnalyzedEntries?: true
   lastGeneratedAt?: true
+  lastAggregatedAt?: true
+  lastSuccessfulGenerationAt?: true
+  lastSuccessfulGenerationCheckpoint?: true
   lastAggregatedVersion?: true
   lastGenerationCheckpoint?: true
   updatedAt?: true
@@ -132,6 +151,9 @@ export type UserInsightContextCountAggregateInputType = {
   pendingEntries?: true
   totalAnalyzedEntries?: true
   lastGeneratedAt?: true
+  lastAggregatedAt?: true
+  lastSuccessfulGenerationAt?: true
+  lastSuccessfulGenerationCheckpoint?: true
   lastAggregatedVersion?: true
   lastGenerationCheckpoint?: true
   updatedAt?: true
@@ -232,6 +254,9 @@ export type UserInsightContextGroupByOutputType = {
   pendingEntries: number
   totalAnalyzedEntries: number
   lastGeneratedAt: Date | null
+  lastAggregatedAt: Date | null
+  lastSuccessfulGenerationAt: Date | null
+  lastSuccessfulGenerationCheckpoint: number
   lastAggregatedVersion: number
   lastGenerationCheckpoint: number
   updatedAt: Date
@@ -268,6 +293,9 @@ export type UserInsightContextWhereInput = {
   pendingEntries?: Prisma.IntFilter<"UserInsightContext"> | number
   totalAnalyzedEntries?: Prisma.IntFilter<"UserInsightContext"> | number
   lastGeneratedAt?: Prisma.DateTimeNullableFilter<"UserInsightContext"> | Date | string | null
+  lastAggregatedAt?: Prisma.DateTimeNullableFilter<"UserInsightContext"> | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.DateTimeNullableFilter<"UserInsightContext"> | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntFilter<"UserInsightContext"> | number
   lastAggregatedVersion?: Prisma.IntFilter<"UserInsightContext"> | number
   lastGenerationCheckpoint?: Prisma.IntFilter<"UserInsightContext"> | number
   updatedAt?: Prisma.DateTimeFilter<"UserInsightContext"> | Date | string
@@ -282,6 +310,9 @@ export type UserInsightContextOrderByWithRelationInput = {
   pendingEntries?: Prisma.SortOrder
   totalAnalyzedEntries?: Prisma.SortOrder
   lastGeneratedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastAggregatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSuccessfulGenerationAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSuccessfulGenerationCheckpoint?: Prisma.SortOrder
   lastAggregatedVersion?: Prisma.SortOrder
   lastGenerationCheckpoint?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -299,6 +330,9 @@ export type UserInsightContextWhereUniqueInput = Prisma.AtLeast<{
   pendingEntries?: Prisma.IntFilter<"UserInsightContext"> | number
   totalAnalyzedEntries?: Prisma.IntFilter<"UserInsightContext"> | number
   lastGeneratedAt?: Prisma.DateTimeNullableFilter<"UserInsightContext"> | Date | string | null
+  lastAggregatedAt?: Prisma.DateTimeNullableFilter<"UserInsightContext"> | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.DateTimeNullableFilter<"UserInsightContext"> | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntFilter<"UserInsightContext"> | number
   lastAggregatedVersion?: Prisma.IntFilter<"UserInsightContext"> | number
   lastGenerationCheckpoint?: Prisma.IntFilter<"UserInsightContext"> | number
   updatedAt?: Prisma.DateTimeFilter<"UserInsightContext"> | Date | string
@@ -313,6 +347,9 @@ export type UserInsightContextOrderByWithAggregationInput = {
   pendingEntries?: Prisma.SortOrder
   totalAnalyzedEntries?: Prisma.SortOrder
   lastGeneratedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastAggregatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSuccessfulGenerationAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSuccessfulGenerationCheckpoint?: Prisma.SortOrder
   lastAggregatedVersion?: Prisma.SortOrder
   lastGenerationCheckpoint?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -334,6 +371,9 @@ export type UserInsightContextScalarWhereWithAggregatesInput = {
   pendingEntries?: Prisma.IntWithAggregatesFilter<"UserInsightContext"> | number
   totalAnalyzedEntries?: Prisma.IntWithAggregatesFilter<"UserInsightContext"> | number
   lastGeneratedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"UserInsightContext"> | Date | string | null
+  lastAggregatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"UserInsightContext"> | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.DateTimeNullableWithAggregatesFilter<"UserInsightContext"> | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntWithAggregatesFilter<"UserInsightContext"> | number
   lastAggregatedVersion?: Prisma.IntWithAggregatesFilter<"UserInsightContext"> | number
   lastGenerationCheckpoint?: Prisma.IntWithAggregatesFilter<"UserInsightContext"> | number
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"UserInsightContext"> | Date | string
@@ -345,6 +385,9 @@ export type UserInsightContextCreateInput = {
   pendingEntries?: number
   totalAnalyzedEntries?: number
   lastGeneratedAt?: Date | string | null
+  lastAggregatedAt?: Date | string | null
+  lastSuccessfulGenerationAt?: Date | string | null
+  lastSuccessfulGenerationCheckpoint?: number
   lastAggregatedVersion?: number
   lastGenerationCheckpoint?: number
   updatedAt?: Date | string
@@ -359,6 +402,9 @@ export type UserInsightContextUncheckedCreateInput = {
   pendingEntries?: number
   totalAnalyzedEntries?: number
   lastGeneratedAt?: Date | string | null
+  lastAggregatedAt?: Date | string | null
+  lastSuccessfulGenerationAt?: Date | string | null
+  lastSuccessfulGenerationCheckpoint?: number
   lastAggregatedVersion?: number
   lastGenerationCheckpoint?: number
   updatedAt?: Date | string
@@ -370,6 +416,9 @@ export type UserInsightContextUpdateInput = {
   pendingEntries?: Prisma.IntFieldUpdateOperationsInput | number
   totalAnalyzedEntries?: Prisma.IntFieldUpdateOperationsInput | number
   lastGeneratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAggregatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   lastAggregatedVersion?: Prisma.IntFieldUpdateOperationsInput | number
   lastGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -384,6 +433,9 @@ export type UserInsightContextUncheckedUpdateInput = {
   pendingEntries?: Prisma.IntFieldUpdateOperationsInput | number
   totalAnalyzedEntries?: Prisma.IntFieldUpdateOperationsInput | number
   lastGeneratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAggregatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   lastAggregatedVersion?: Prisma.IntFieldUpdateOperationsInput | number
   lastGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -397,6 +449,9 @@ export type UserInsightContextCreateManyInput = {
   pendingEntries?: number
   totalAnalyzedEntries?: number
   lastGeneratedAt?: Date | string | null
+  lastAggregatedAt?: Date | string | null
+  lastSuccessfulGenerationAt?: Date | string | null
+  lastSuccessfulGenerationCheckpoint?: number
   lastAggregatedVersion?: number
   lastGenerationCheckpoint?: number
   updatedAt?: Date | string
@@ -408,6 +463,9 @@ export type UserInsightContextUpdateManyMutationInput = {
   pendingEntries?: Prisma.IntFieldUpdateOperationsInput | number
   totalAnalyzedEntries?: Prisma.IntFieldUpdateOperationsInput | number
   lastGeneratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAggregatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   lastAggregatedVersion?: Prisma.IntFieldUpdateOperationsInput | number
   lastGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -421,6 +479,9 @@ export type UserInsightContextUncheckedUpdateManyInput = {
   pendingEntries?: Prisma.IntFieldUpdateOperationsInput | number
   totalAnalyzedEntries?: Prisma.IntFieldUpdateOperationsInput | number
   lastGeneratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAggregatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   lastAggregatedVersion?: Prisma.IntFieldUpdateOperationsInput | number
   lastGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -439,6 +500,9 @@ export type UserInsightContextCountOrderByAggregateInput = {
   pendingEntries?: Prisma.SortOrder
   totalAnalyzedEntries?: Prisma.SortOrder
   lastGeneratedAt?: Prisma.SortOrder
+  lastAggregatedAt?: Prisma.SortOrder
+  lastSuccessfulGenerationAt?: Prisma.SortOrder
+  lastSuccessfulGenerationCheckpoint?: Prisma.SortOrder
   lastAggregatedVersion?: Prisma.SortOrder
   lastGenerationCheckpoint?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -450,6 +514,7 @@ export type UserInsightContextAvgOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   pendingEntries?: Prisma.SortOrder
   totalAnalyzedEntries?: Prisma.SortOrder
+  lastSuccessfulGenerationCheckpoint?: Prisma.SortOrder
   lastAggregatedVersion?: Prisma.SortOrder
   lastGenerationCheckpoint?: Prisma.SortOrder
 }
@@ -460,6 +525,9 @@ export type UserInsightContextMaxOrderByAggregateInput = {
   pendingEntries?: Prisma.SortOrder
   totalAnalyzedEntries?: Prisma.SortOrder
   lastGeneratedAt?: Prisma.SortOrder
+  lastAggregatedAt?: Prisma.SortOrder
+  lastSuccessfulGenerationAt?: Prisma.SortOrder
+  lastSuccessfulGenerationCheckpoint?: Prisma.SortOrder
   lastAggregatedVersion?: Prisma.SortOrder
   lastGenerationCheckpoint?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -472,6 +540,9 @@ export type UserInsightContextMinOrderByAggregateInput = {
   pendingEntries?: Prisma.SortOrder
   totalAnalyzedEntries?: Prisma.SortOrder
   lastGeneratedAt?: Prisma.SortOrder
+  lastAggregatedAt?: Prisma.SortOrder
+  lastSuccessfulGenerationAt?: Prisma.SortOrder
+  lastSuccessfulGenerationCheckpoint?: Prisma.SortOrder
   lastAggregatedVersion?: Prisma.SortOrder
   lastGenerationCheckpoint?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -483,6 +554,7 @@ export type UserInsightContextSumOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   pendingEntries?: Prisma.SortOrder
   totalAnalyzedEntries?: Prisma.SortOrder
+  lastSuccessfulGenerationCheckpoint?: Prisma.SortOrder
   lastAggregatedVersion?: Prisma.SortOrder
   lastGenerationCheckpoint?: Prisma.SortOrder
 }
@@ -524,6 +596,9 @@ export type UserInsightContextCreateWithoutUserInput = {
   pendingEntries?: number
   totalAnalyzedEntries?: number
   lastGeneratedAt?: Date | string | null
+  lastAggregatedAt?: Date | string | null
+  lastSuccessfulGenerationAt?: Date | string | null
+  lastSuccessfulGenerationCheckpoint?: number
   lastAggregatedVersion?: number
   lastGenerationCheckpoint?: number
   updatedAt?: Date | string
@@ -536,6 +611,9 @@ export type UserInsightContextUncheckedCreateWithoutUserInput = {
   pendingEntries?: number
   totalAnalyzedEntries?: number
   lastGeneratedAt?: Date | string | null
+  lastAggregatedAt?: Date | string | null
+  lastSuccessfulGenerationAt?: Date | string | null
+  lastSuccessfulGenerationCheckpoint?: number
   lastAggregatedVersion?: number
   lastGenerationCheckpoint?: number
   updatedAt?: Date | string
@@ -563,6 +641,9 @@ export type UserInsightContextUpdateWithoutUserInput = {
   pendingEntries?: Prisma.IntFieldUpdateOperationsInput | number
   totalAnalyzedEntries?: Prisma.IntFieldUpdateOperationsInput | number
   lastGeneratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAggregatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   lastAggregatedVersion?: Prisma.IntFieldUpdateOperationsInput | number
   lastGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -575,6 +656,9 @@ export type UserInsightContextUncheckedUpdateWithoutUserInput = {
   pendingEntries?: Prisma.IntFieldUpdateOperationsInput | number
   totalAnalyzedEntries?: Prisma.IntFieldUpdateOperationsInput | number
   lastGeneratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAggregatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSuccessfulGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   lastAggregatedVersion?: Prisma.IntFieldUpdateOperationsInput | number
   lastGenerationCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -590,6 +674,9 @@ export type UserInsightContextSelect<ExtArgs extends runtime.Types.Extensions.In
   pendingEntries?: boolean
   totalAnalyzedEntries?: boolean
   lastGeneratedAt?: boolean
+  lastAggregatedAt?: boolean
+  lastSuccessfulGenerationAt?: boolean
+  lastSuccessfulGenerationCheckpoint?: boolean
   lastAggregatedVersion?: boolean
   lastGenerationCheckpoint?: boolean
   updatedAt?: boolean
@@ -604,6 +691,9 @@ export type UserInsightContextSelectCreateManyAndReturn<ExtArgs extends runtime.
   pendingEntries?: boolean
   totalAnalyzedEntries?: boolean
   lastGeneratedAt?: boolean
+  lastAggregatedAt?: boolean
+  lastSuccessfulGenerationAt?: boolean
+  lastSuccessfulGenerationCheckpoint?: boolean
   lastAggregatedVersion?: boolean
   lastGenerationCheckpoint?: boolean
   updatedAt?: boolean
@@ -618,6 +708,9 @@ export type UserInsightContextSelectUpdateManyAndReturn<ExtArgs extends runtime.
   pendingEntries?: boolean
   totalAnalyzedEntries?: boolean
   lastGeneratedAt?: boolean
+  lastAggregatedAt?: boolean
+  lastSuccessfulGenerationAt?: boolean
+  lastSuccessfulGenerationCheckpoint?: boolean
   lastAggregatedVersion?: boolean
   lastGenerationCheckpoint?: boolean
   updatedAt?: boolean
@@ -632,13 +725,16 @@ export type UserInsightContextSelectScalar = {
   pendingEntries?: boolean
   totalAnalyzedEntries?: boolean
   lastGeneratedAt?: boolean
+  lastAggregatedAt?: boolean
+  lastSuccessfulGenerationAt?: boolean
+  lastSuccessfulGenerationCheckpoint?: boolean
   lastAggregatedVersion?: boolean
   lastGenerationCheckpoint?: boolean
   updatedAt?: boolean
   createdAt?: boolean
 }
 
-export type UserInsightContextOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "context" | "pendingEntries" | "totalAnalyzedEntries" | "lastGeneratedAt" | "lastAggregatedVersion" | "lastGenerationCheckpoint" | "updatedAt" | "createdAt", ExtArgs["result"]["userInsightContext"]>
+export type UserInsightContextOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "context" | "pendingEntries" | "totalAnalyzedEntries" | "lastGeneratedAt" | "lastAggregatedAt" | "lastSuccessfulGenerationAt" | "lastSuccessfulGenerationCheckpoint" | "lastAggregatedVersion" | "lastGenerationCheckpoint" | "updatedAt" | "createdAt", ExtArgs["result"]["userInsightContext"]>
 export type UserInsightContextInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -661,6 +757,9 @@ export type $UserInsightContextPayload<ExtArgs extends runtime.Types.Extensions.
     pendingEntries: number
     totalAnalyzedEntries: number
     lastGeneratedAt: Date | null
+    lastAggregatedAt: Date | null
+    lastSuccessfulGenerationAt: Date | null
+    lastSuccessfulGenerationCheckpoint: number
     lastAggregatedVersion: number
     lastGenerationCheckpoint: number
     updatedAt: Date
@@ -1095,6 +1194,9 @@ export interface UserInsightContextFieldRefs {
   readonly pendingEntries: Prisma.FieldRef<"UserInsightContext", 'Int'>
   readonly totalAnalyzedEntries: Prisma.FieldRef<"UserInsightContext", 'Int'>
   readonly lastGeneratedAt: Prisma.FieldRef<"UserInsightContext", 'DateTime'>
+  readonly lastAggregatedAt: Prisma.FieldRef<"UserInsightContext", 'DateTime'>
+  readonly lastSuccessfulGenerationAt: Prisma.FieldRef<"UserInsightContext", 'DateTime'>
+  readonly lastSuccessfulGenerationCheckpoint: Prisma.FieldRef<"UserInsightContext", 'Int'>
   readonly lastAggregatedVersion: Prisma.FieldRef<"UserInsightContext", 'Int'>
   readonly lastGenerationCheckpoint: Prisma.FieldRef<"UserInsightContext", 'Int'>
   readonly updatedAt: Prisma.FieldRef<"UserInsightContext", 'DateTime'>

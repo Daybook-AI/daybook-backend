@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { JwtType } from '../../interfaces/auth.interface';
 import { JwtUtility } from './jwt.utility';
+import { UserRole } from '../../enums/user-role.enum';
 
 jest.mock('@nestjs/config', () => ({
     ConfigService: class ConfigService {},
@@ -35,14 +36,14 @@ describe('JwtUtility', () => {
         const { token, jti, expiresInSeconds } = utility.generateRefreshToken({
             userId: 42,
             email: 'user@example.com',
-            role: 'user',
+            role: UserRole.User,
         });
         const signed = JSON.parse(token);
 
         expect(signed.payload).toMatchObject({
             sub: 42,
             email: 'user@example.com',
-            role: 'user',
+            role: UserRole.User,
             type: JwtType.REFRESH,
             jti,
         });
@@ -55,7 +56,7 @@ describe('JwtUtility', () => {
 
     it('includes the session id and configured expiry in access tokens', () => {
         utility.generateAccessToken(
-            { userId: 42, email: 'user@example.com', role: 'user' },
+            { userId: 42, email: 'user@example.com', role: UserRole.User },
             'session-id',
         );
 

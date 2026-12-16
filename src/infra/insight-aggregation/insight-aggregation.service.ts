@@ -204,11 +204,9 @@ export class InsightAggregationService implements IInsightAggregationService {
             if (Array.isArray(analysis.themes)) {
                 themes.push(...analysis.themes);
             }
-
             if (Array.isArray(analysis.emotionalTone)) {
                 emotionalTones.push(...analysis.emotionalTone);
             }
-
             if (Array.isArray(analysis.suggestedActions)) {
                 suggestedActions.push(...analysis.suggestedActions);
             }

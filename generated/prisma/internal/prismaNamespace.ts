@@ -403,7 +403,10 @@ export const ModelName = {
   ChatConversation: 'ChatConversation',
   ChatMessage: 'ChatMessage',
   UserMemoryProfile: 'UserMemoryProfile',
-  UserInsightContext: 'UserInsightContext'
+  UserInsightContext: 'UserInsightContext',
+  Insight: 'Insight',
+  InsightEvidence: 'InsightEvidence',
+  InsightGenerationRun: 'InsightGenerationRun'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -419,7 +422,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "journal" | "entryAnalysis" | "chatConversation" | "chatMessage" | "userMemoryProfile" | "userInsightContext"
+    modelProps: "user" | "journal" | "entryAnalysis" | "chatConversation" | "chatMessage" | "userMemoryProfile" | "userInsightContext" | "insight" | "insightEvidence" | "insightGenerationRun"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -941,6 +944,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Insight: {
+      payload: Prisma.$InsightPayload<ExtArgs>
+      fields: Prisma.InsightFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InsightFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InsightFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>
+        }
+        findFirst: {
+          args: Prisma.InsightFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InsightFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>
+        }
+        findMany: {
+          args: Prisma.InsightFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>[]
+        }
+        create: {
+          args: Prisma.InsightCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>
+        }
+        createMany: {
+          args: Prisma.InsightCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InsightCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>[]
+        }
+        delete: {
+          args: Prisma.InsightDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>
+        }
+        update: {
+          args: Prisma.InsightUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>
+        }
+        deleteMany: {
+          args: Prisma.InsightDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InsightUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InsightUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>[]
+        }
+        upsert: {
+          args: Prisma.InsightUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightPayload>
+        }
+        aggregate: {
+          args: Prisma.InsightAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInsight>
+        }
+        groupBy: {
+          args: Prisma.InsightGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InsightGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InsightCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InsightCountAggregateOutputType> | number
+        }
+      }
+    }
+    InsightEvidence: {
+      payload: Prisma.$InsightEvidencePayload<ExtArgs>
+      fields: Prisma.InsightEvidenceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InsightEvidenceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InsightEvidenceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>
+        }
+        findFirst: {
+          args: Prisma.InsightEvidenceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InsightEvidenceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>
+        }
+        findMany: {
+          args: Prisma.InsightEvidenceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>[]
+        }
+        create: {
+          args: Prisma.InsightEvidenceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>
+        }
+        createMany: {
+          args: Prisma.InsightEvidenceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InsightEvidenceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>[]
+        }
+        delete: {
+          args: Prisma.InsightEvidenceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>
+        }
+        update: {
+          args: Prisma.InsightEvidenceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>
+        }
+        deleteMany: {
+          args: Prisma.InsightEvidenceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InsightEvidenceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InsightEvidenceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>[]
+        }
+        upsert: {
+          args: Prisma.InsightEvidenceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightEvidencePayload>
+        }
+        aggregate: {
+          args: Prisma.InsightEvidenceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInsightEvidence>
+        }
+        groupBy: {
+          args: Prisma.InsightEvidenceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InsightEvidenceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InsightEvidenceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InsightEvidenceCountAggregateOutputType> | number
+        }
+      }
+    }
+    InsightGenerationRun: {
+      payload: Prisma.$InsightGenerationRunPayload<ExtArgs>
+      fields: Prisma.InsightGenerationRunFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InsightGenerationRunFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InsightGenerationRunFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>
+        }
+        findFirst: {
+          args: Prisma.InsightGenerationRunFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InsightGenerationRunFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>
+        }
+        findMany: {
+          args: Prisma.InsightGenerationRunFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>[]
+        }
+        create: {
+          args: Prisma.InsightGenerationRunCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>
+        }
+        createMany: {
+          args: Prisma.InsightGenerationRunCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InsightGenerationRunCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>[]
+        }
+        delete: {
+          args: Prisma.InsightGenerationRunDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>
+        }
+        update: {
+          args: Prisma.InsightGenerationRunUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>
+        }
+        deleteMany: {
+          args: Prisma.InsightGenerationRunDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InsightGenerationRunUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InsightGenerationRunUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>[]
+        }
+        upsert: {
+          args: Prisma.InsightGenerationRunUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InsightGenerationRunPayload>
+        }
+        aggregate: {
+          args: Prisma.InsightGenerationRunAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInsightGenerationRun>
+        }
+        groupBy: {
+          args: Prisma.InsightGenerationRunGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InsightGenerationRunGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InsightGenerationRunCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InsightGenerationRunCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1072,6 +1297,9 @@ export const UserInsightContextScalarFieldEnum = {
   pendingEntries: 'pendingEntries',
   totalAnalyzedEntries: 'totalAnalyzedEntries',
   lastGeneratedAt: 'lastGeneratedAt',
+  lastAggregatedAt: 'lastAggregatedAt',
+  lastSuccessfulGenerationAt: 'lastSuccessfulGenerationAt',
+  lastSuccessfulGenerationCheckpoint: 'lastSuccessfulGenerationCheckpoint',
   lastAggregatedVersion: 'lastAggregatedVersion',
   lastGenerationCheckpoint: 'lastGenerationCheckpoint',
   updatedAt: 'updatedAt',
@@ -1079,6 +1307,76 @@ export const UserInsightContextScalarFieldEnum = {
 } as const
 
 export type UserInsightContextScalarFieldEnum = (typeof UserInsightContextScalarFieldEnum)[keyof typeof UserInsightContextScalarFieldEnum]
+
+
+export const InsightScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  generationRunId: 'generationRunId',
+  logicalKey: 'logicalKey',
+  category: 'category',
+  title: 'title',
+  content: 'content',
+  status: 'status',
+  confidence: 'confidence',
+  startCheckpoint: 'startCheckpoint',
+  endCheckpoint: 'endCheckpoint',
+  firstObservedAt: 'firstObservedAt',
+  lastObservedAt: 'lastObservedAt',
+  periodStart: 'periodStart',
+  periodEnd: 'periodEnd',
+  resolvedAt: 'resolvedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InsightScalarFieldEnum = (typeof InsightScalarFieldEnum)[keyof typeof InsightScalarFieldEnum]
+
+
+export const InsightEvidenceScalarFieldEnum = {
+  id: 'id',
+  insightId: 'insightId',
+  journalId: 'journalId'
+} as const
+
+export type InsightEvidenceScalarFieldEnum = (typeof InsightEvidenceScalarFieldEnum)[keyof typeof InsightEvidenceScalarFieldEnum]
+
+
+export const InsightGenerationRunScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  triggerReason: 'triggerReason',
+  inputCheckpoint: 'inputCheckpoint',
+  outputCheckpoint: 'outputCheckpoint',
+  status: 'status',
+  modelUsed: 'modelUsed',
+  idempotencyKey: 'idempotencyKey',
+  leaseExpiresAt: 'leaseExpiresAt',
+  workerId: 'workerId',
+  attemptCount: 'attemptCount',
+  maxAttempts: 'maxAttempts',
+  nextRetryAt: 'nextRetryAt',
+  failureKind: 'failureKind',
+  contextVersion: 'contextVersion',
+  promptVersion: 'promptVersion',
+  durationMs: 'durationMs',
+  createCount: 'createCount',
+  updateCount: 'updateCount',
+  retainCount: 'retainCount',
+  resolveCount: 'resolveCount',
+  validationErrors: 'validationErrors',
+  promptTokens: 'promptTokens',
+  completionTokens: 'completionTokens',
+  totalTokens: 'totalTokens',
+  estimatedCost: 'estimatedCost',
+  errorMessage: 'errorMessage',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InsightGenerationRunScalarFieldEnum = (typeof InsightGenerationRunScalarFieldEnum)[keyof typeof InsightGenerationRunScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1094,6 +1392,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
@@ -1191,6 +1497,34 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
 
 
 /**
+ * Reference to a field of type 'InsightCategory'
+ */
+export type EnumInsightCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightCategory'>
+    
+
+
+/**
+ * Reference to a field of type 'InsightCategory[]'
+ */
+export type ListEnumInsightCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightCategory[]'>
+    
+
+
+/**
+ * Reference to a field of type 'InsightStatus'
+ */
+export type EnumInsightStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'InsightStatus[]'
+ */
+export type ListEnumInsightStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -1201,6 +1535,48 @@ export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
  * Reference to a field of type 'Float[]'
  */
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+/**
+ * Reference to a field of type 'GenerationStatus'
+ */
+export type EnumGenerationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GenerationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'GenerationStatus[]'
+ */
+export type ListEnumGenerationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GenerationStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'InsightRunFailureKind'
+ */
+export type EnumInsightRunFailureKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightRunFailureKind'>
+    
+
+
+/**
+ * Reference to a field of type 'InsightRunFailureKind[]'
+ */
+export type ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightRunFailureKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal'
+ */
+export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal[]'
+ */
+export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
     
 
 /**
@@ -1361,6 +1737,9 @@ export type GlobalOmitConfig = {
   chatMessage?: Prisma.ChatMessageOmit
   userMemoryProfile?: Prisma.UserMemoryProfileOmit
   userInsightContext?: Prisma.UserInsightContextOmit
+  insight?: Prisma.InsightOmit
+  insightEvidence?: Prisma.InsightEvidenceOmit
+  insightGenerationRun?: Prisma.InsightGenerationRunOmit
 }
 
 /* Types for Logging */

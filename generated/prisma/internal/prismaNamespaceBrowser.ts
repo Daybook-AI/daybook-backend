@@ -57,7 +57,10 @@ export const ModelName = {
   ChatConversation: 'ChatConversation',
   ChatMessage: 'ChatMessage',
   UserMemoryProfile: 'UserMemoryProfile',
-  UserInsightContext: 'UserInsightContext'
+  UserInsightContext: 'UserInsightContext',
+  Insight: 'Insight',
+  InsightEvidence: 'InsightEvidence',
+  InsightGenerationRun: 'InsightGenerationRun'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -168,6 +171,9 @@ export const UserInsightContextScalarFieldEnum = {
   pendingEntries: 'pendingEntries',
   totalAnalyzedEntries: 'totalAnalyzedEntries',
   lastGeneratedAt: 'lastGeneratedAt',
+  lastAggregatedAt: 'lastAggregatedAt',
+  lastSuccessfulGenerationAt: 'lastSuccessfulGenerationAt',
+  lastSuccessfulGenerationCheckpoint: 'lastSuccessfulGenerationCheckpoint',
   lastAggregatedVersion: 'lastAggregatedVersion',
   lastGenerationCheckpoint: 'lastGenerationCheckpoint',
   updatedAt: 'updatedAt',
@@ -175,6 +181,76 @@ export const UserInsightContextScalarFieldEnum = {
 } as const
 
 export type UserInsightContextScalarFieldEnum = (typeof UserInsightContextScalarFieldEnum)[keyof typeof UserInsightContextScalarFieldEnum]
+
+
+export const InsightScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  generationRunId: 'generationRunId',
+  logicalKey: 'logicalKey',
+  category: 'category',
+  title: 'title',
+  content: 'content',
+  status: 'status',
+  confidence: 'confidence',
+  startCheckpoint: 'startCheckpoint',
+  endCheckpoint: 'endCheckpoint',
+  firstObservedAt: 'firstObservedAt',
+  lastObservedAt: 'lastObservedAt',
+  periodStart: 'periodStart',
+  periodEnd: 'periodEnd',
+  resolvedAt: 'resolvedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InsightScalarFieldEnum = (typeof InsightScalarFieldEnum)[keyof typeof InsightScalarFieldEnum]
+
+
+export const InsightEvidenceScalarFieldEnum = {
+  id: 'id',
+  insightId: 'insightId',
+  journalId: 'journalId'
+} as const
+
+export type InsightEvidenceScalarFieldEnum = (typeof InsightEvidenceScalarFieldEnum)[keyof typeof InsightEvidenceScalarFieldEnum]
+
+
+export const InsightGenerationRunScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  triggerReason: 'triggerReason',
+  inputCheckpoint: 'inputCheckpoint',
+  outputCheckpoint: 'outputCheckpoint',
+  status: 'status',
+  modelUsed: 'modelUsed',
+  idempotencyKey: 'idempotencyKey',
+  leaseExpiresAt: 'leaseExpiresAt',
+  workerId: 'workerId',
+  attemptCount: 'attemptCount',
+  maxAttempts: 'maxAttempts',
+  nextRetryAt: 'nextRetryAt',
+  failureKind: 'failureKind',
+  contextVersion: 'contextVersion',
+  promptVersion: 'promptVersion',
+  durationMs: 'durationMs',
+  createCount: 'createCount',
+  updateCount: 'updateCount',
+  retainCount: 'retainCount',
+  resolveCount: 'resolveCount',
+  validationErrors: 'validationErrors',
+  promptTokens: 'promptTokens',
+  completionTokens: 'completionTokens',
+  totalTokens: 'totalTokens',
+  estimatedCost: 'estimatedCost',
+  errorMessage: 'errorMessage',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InsightGenerationRunScalarFieldEnum = (typeof InsightGenerationRunScalarFieldEnum)[keyof typeof InsightGenerationRunScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -190,6 +266,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
