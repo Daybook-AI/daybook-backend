@@ -64,6 +64,9 @@ export class OpenRouterAIService implements IAITextGenerator {
                 model: response.model || this.model,
                 inputTokens: response.usage?.prompt_tokens,
                 outputTokens: response.usage?.completion_tokens,
+                usage: response.usage?.total_tokens !== undefined
+                    ? { totalTokens: response.usage.total_tokens }
+                    : undefined,
             };
         } catch (error: unknown) {
             if (error instanceof ServiceUnavailableException) {

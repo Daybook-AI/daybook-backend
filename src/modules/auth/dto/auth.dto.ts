@@ -4,14 +4,14 @@ import { IntersectionType } from '@nestjs/mapped-types';
 import { AppConstants } from "src/core/common/constants";
 
 export class EmailDto {
-    @IsNotEmpty()
-    @IsEmail()
+    @IsNotEmpty({ message: 'Email address is required.' })
+    @IsEmail({}, { message: 'Please enter a valid email address.' })
     email!: string;
 }
 
 export class PasswordDto {
-    @IsNotEmpty()
-    @IsString()
+    @IsNotEmpty({ message: 'Password is required.' })
+    @IsString({ message: 'Password must be a valid text value.' })
     @Matches(
         AppConstants.passwordRegex,
         {
@@ -22,9 +22,9 @@ export class PasswordDto {
 }
 
 export class UsernameDto {
-    @IsString()
-    @IsNotEmpty()
-    @MinLength(4)
+    @IsString({ message: 'Username must be a valid text value.' })
+    @IsNotEmpty({ message: 'Username is required.' })
+    @MinLength(4, { message: 'Username must be at least 4 characters.' })
     username!: string;
 }
 
@@ -44,7 +44,7 @@ export class OtpVerifyPayloadDto extends EmailDto {
 export class LoginPayloadDto extends IntersectionType(EmailDto, PasswordDto) { }
 
 export class ChangePasswordDto extends PasswordDto {
-    @IsString()
-    @IsNotEmpty()
+    @IsString({ message: 'Reset token is invalid.' })
+    @IsNotEmpty({ message: 'Reset token is required.' })
     token!: string;
 }

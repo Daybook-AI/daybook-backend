@@ -2,6 +2,17 @@
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { IApiResponse } from 'src/core/common/interface';
 
+export interface IChatSendAnalytics {
+    model: string;
+    durationMs: number;
+    inputTokens?: number;
+    outputTokens?: number;
+    totalTokens?: number;
+    extractedTags: string[];
+    journalContextCount: number;
+    generatedAt: string;
+}
+
 export interface IChatService {
     getConversations(userId: number): Promise<IApiResponse<ChatConversation[]>>;
 
@@ -31,5 +42,6 @@ export interface IChatService {
     ): Promise<IApiResponse<{
         conversation: ChatConversation;
         messages: ChatMessage[];
+        analytics?: IChatSendAnalytics;
     }>>;
 }

@@ -3,7 +3,7 @@ import { IResponse } from 'src/core/common/interface';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
 import { IJournalClientResponse } from 'src/core/interfaces/journal.interface';
 import { JOURNAL_SERVICE } from 'src/core/tokens/service.token';
-import { JournalPayloadDto, JournalQueryDto } from 'src/modules/journal/dtos/journal.dto';
+import { JournalPayloadDto, JournalQueryDto } from 'src/modules/journal/dto/journal.dto';
 import { IJournalService } from 'src/modules/journal/services/interfaces/journal-service.interface';
 
 @Controller('journal')

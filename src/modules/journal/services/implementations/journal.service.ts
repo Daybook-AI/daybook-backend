@@ -7,7 +7,7 @@ import { IJournalRepository } from 'src/core/repositories/interface/journal-repo
 import { JOURNAL_REPOSITORY } from 'src/core/tokens/repository.token';
 import { USER_MEMORY_SERVICE } from 'src/infra/user-memory-profile/tokens';
 import { IUserMemoryService } from 'src/infra/user-memory-profile/user-memory-service.interface';
-import { JournalPayloadDto, JournalQueryDto } from 'src/modules/journal/dtos/journal.dto';
+import { JournalPayloadDto, JournalQueryDto } from 'src/modules/journal/dto/journal.dto';
 import { IJournalService } from 'src/modules/journal/services/interfaces/journal-service.interface';
 import { IInsightAggregationService } from 'src/infra/insight-aggregation/insight-aggregation-service.interface';
 import { INSIGHT_AGGREGATION_SERVICE } from 'src/infra/insight-aggregation/tokens';
@@ -99,11 +99,26 @@ export class JournalService implements IJournalService {
         };
     }
 
-    async getJournalById(userId: number, journalId: string): Promise<IResponse<IJournalClientResponse>> {
-        if (!journalId) throw new BadRequestException(ErrorMessagesEnum.JournalIdRequired);
-        const journal = await this._journalRepository.findOneByJournalId(Number(journalId), userId);
+    private _parseJournalId(journalId: string): number {
+        if (!journalId) {
+            throw new BadRequestException(ErrorMessagesEnum.JournalIdRequired);
+        }
 
-        if (!journal) throw new BadRequestException(ErrorMessagesEnum.FailedDbOp);
+        const id = Number(journalId);
+        if (!Number.isInteger(id) || id <= 0) {
+            throw new BadRequestException(ErrorMessagesEnum.InvalidJournalId);
+        }
+
+        return id;
+    }
+
+    async getJournalById(userId: number, journalId: string): Promise<IResponse<IJournalClientResponse>> {
+        const id = this._parseJournalId(journalId);
+        const journal = await this._journalRepository.findOneByJournalId(id, userId);
+
+        if (!journal) {
+            throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
+        }
 
         return {
             status: ResponseStatus.Success,
@@ -121,17 +136,7 @@ export class JournalService implements IJournalService {
     }
 
     async updateJournalEntry(userId: number, journalId: string, journalPayload: JournalPayloadDto): Promise<IResponse<IJournalClientResponse>> {
-        if (!journalId) {
-            throw new BadRequestException(
-                ErrorMessagesEnum.JournalIdRequired,
-            );
-        }
-
-        const id = Number(journalId);
-
-        if (!Number.isInteger(id) || id <= 0) {
-            throw new BadRequestException('Invalid journal ID');
-        }
+        const id = this._parseJournalId(journalId);
 
         const journal = await this._journalRepository.updateOneByJournalId(userId, id, {
             ...journalPayload,
@@ -139,7 +144,7 @@ export class JournalService implements IJournalService {
         });
 
         if (!journal) {
-            throw new NotFoundException(ErrorMessagesEnum.FailedDbOp);
+            throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
         }
 
         await this._insightAggregationService.invalidateJournalContext(userId, id);
@@ -152,22 +157,12 @@ export class JournalService implements IJournalService {
     }
 
     async removeJournalEntry(userId: number, journalId: string): Promise<IResponse<string>> {
-        if (!journalId) {
-            throw new BadRequestException(
-                ErrorMessagesEnum.JournalIdRequired,
-            );
-        }
-
-        const id = Number(journalId);
-
-        if (!Number.isInteger(id) || id <= 0) {
-            throw new BadRequestException('Invalid journal ID');
-        }
+        const id = this._parseJournalId(journalId);
 
         const journal = await this._journalRepository.deleteOneByJournalId(userId, id);
 
         if (!journal) {
-            throw new NotFoundException(ErrorMessagesEnum.FailedDbOp);
+            throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
         }
 
         await this._insightAggregationService.invalidateJournalContext(userId, id);

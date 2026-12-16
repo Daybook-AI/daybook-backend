@@ -2,9 +2,9 @@ import { BadRequestException, Inject, Injectable, InternalServerErrorException, 
 import { EntryAnalysis } from 'generated/prisma/client';
 import { IResponse } from 'src/core/common/interface';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
-import { IEntryAnalysis, IEntryAnalysisContentApiResponse } from 'src/core/interfaces/entry-analysis.interface';
+import { IEntryAnalysis, IEntryAnalysisAnalytics, IEntryAnalysisContentApiResponse } from 'src/core/interfaces/entry-analysis.interface';
 import { JournalContentType } from 'src/core/interfaces/journal.interface';
-import { IEntryAnalysisReposiotry } from 'src/core/repositories/interface/entry-analysis-repo.interface';
+import { IEntryAnalysisRepository } from 'src/core/repositories/interface/entry-analysis-repo.interface';
 import { IJournalRepository } from 'src/core/repositories/interface/journal-repo.interface';
 import { ENTRY_ANALYSIS_REPOSITORY, JOURNAL_REPOSITORY } from 'src/core/tokens/repository.token';
 import { createContentHash } from 'src/core/utility/implementation/content-hash';
@@ -33,150 +33,161 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         @Inject(JOURNAL_REPOSITORY)
         private readonly _journalRepository: IJournalRepository,
         @Inject(ENTRY_ANALYSIS_REPOSITORY)
-        private readonly _entryAnalysisRepository: IEntryAnalysisReposiotry,
-        @Inject(INSIGHT_AGGREGATION_SERVICE)
-        private readonly _insightAggregationService: IInsightAggregationService,
-        @Inject(INSIGHT_MILESTONE_SERVICE)
-        private readonly _insightMilestoneService: IInsightMilestoneService,
-        @Inject(INSIGHT_GENERATION_SERVICE)
-        private readonly _insightGenerationService: IInsightGenerationService,
+        private readonly _entryAnalysisRepository: IEntryAnalysisRepository,
 
     ) { }
 
     async generateAnalysis(journalId: number, userId: number): Promise<IResponse<IEntryAnalysis>> {
-        if (!Number.isInteger(journalId) || !Number.isInteger(userId)) {
-            throw new BadRequestException(ErrorMessagesEnum.BadRequest);
-        }
+        const startedAt = Date.now();
 
-        const getEntryAnalysisResponse = (analysis: EntryAnalysis): IEntryAnalysis => ({
-            id: analysis.id,
-            journalId: analysis.journalId,
-            contentHash: analysis.contentHash,
-            emotionalTone: analysis.emotionalTone,
-            createdAt: analysis.createdAt,
-            reflection: analysis.reflection,
-            suggestedActions: analysis.suggestedActions,
-            summary: analysis.summary,
-            themes: analysis.themes,
-            aiModel: analysis.aiModel,
-        });
+            if (!Number.isInteger(journalId) || journalId <= 0) {
+                throw new BadRequestException(ErrorMessagesEnum.InvalidJournalId);
+            }
 
-        const journal = await this._journalRepository.findOneByJournalId(
-            journalId,
-            userId,
-        );
+            if (!Number.isInteger(userId) || userId <= 0) {
+                throw new BadRequestException(ErrorMessagesEnum.InvalidUserId);
+            }
 
-        if (!journal) {
-            throw new NotFoundException(ErrorMessagesEnum.FailedDbOp);
-        }
+            const getEntryAnalysisResponse = (
+                analysis: EntryAnalysis,
+                analytics: IEntryAnalysisAnalytics,
+            ): IEntryAnalysis => ({
+                id: analysis.id,
+                journalId: analysis.journalId,
+                contentHash: analysis.contentHash,
+                emotionalTone: analysis.emotionalTone,
+                createdAt: analysis.createdAt,
+                reflection: analysis.reflection,
+                suggestedActions: analysis.suggestedActions,
+                summary: analysis.summary,
+                themes: analysis.themes,
+                aiModel: analysis.aiModel,
+                analytics,
+            });
 
-        const journalContent = this._extractJournalText(journal.content);
+            const journal = await this._journalRepository.findOneByJournalId(
+                journalId,
+                userId,
+            );
 
-        const currentHash = createContentHash(journalContent);
+            if (!journal) {
+                throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
+            }
 
-        const existingAnalysis = await this._entryAnalysisRepository.findOneByJournalId(
-            journal.id,
-            currentHash,
-        );
+            const journalContent = this._extractJournalText(journal.content);
 
-        if (existingAnalysis) {
+            const currentHash = createContentHash(journalContent);
+
+            const existingAnalysis = await this._entryAnalysisRepository.findOneByJournalId(
+                journal.id,
+                currentHash,
+            );
+
+            if (existingAnalysis) {
+                return {
+                    status: 'success',
+                    message: 'Existing analysis fetched',
+                    data: getEntryAnalysisResponse(existingAnalysis, {
+                        model: existingAnalysis.aiModel,
+                        cacheHit: true,
+                        durationMs: Date.now() - startedAt,
+                        inputTokens: 0,
+                        outputTokens: 0,
+                        totalTokens: 0,
+                        generatedAt: existingAnalysis.createdAt.toISOString(),
+                    }),
+                };
+            }
+
+            const prompt = ENTRY_ANALYSIS_SYSTEM_PROMPT
+                .replace('{theme_taxonomy}', JSON.stringify(ANALYSIS_THEMES))
+                .replace('{emotional_tone_taxonomy}', JSON.stringify(EMOTIONAL_TONES));
+
+            const result = await this._aiTextGenerator.generate({
+                messages: [
+                    {
+                        role: 'system',
+                        content: prompt,
+                    },
+                    {
+                        role: 'user',
+                        content: journalContent,
+                    },
+                ],
+                options: {
+                    temperature: 0.3,
+                    maxTokens: 1_000,
+                },
+            });
+
+            let analysisContent: IEntryAnalysisContentApiResponse;
+
+            try {
+                analysisContent = this._parseAnalysisResponse(result.content);
+            } catch {
+                throw new InternalServerErrorException(
+                    'Failed to parse AI analysis response',
+                );
+            }
+
+            const savedAnalysis = await this._entryAnalysisRepository.create({
+                journalId: journal.id,
+                contentHash: currentHash,
+                summary: analysisContent.summary,
+                themes: analysisContent.themes,
+                emotionalTone: analysisContent.emotionalTone,
+                reflection: analysisContent.reflection,
+                suggestedActions: analysisContent.suggestedActions,
+                aiModel: result.model,
+            });
+
+            const inputTokens = result.inputTokens;
+            const outputTokens = result.outputTokens;
+            const totalTokens =
+                result.usage?.totalTokens ??
+                (inputTokens !== undefined || outputTokens !== undefined
+                    ? (inputTokens ?? 0) + (outputTokens ?? 0)
+                    : undefined);
+
             return {
-                status: ResponseStatus.Success,
-                message: SuccessMessagesEnum.EntryAnalysisExisting,
-                data: getEntryAnalysisResponse(existingAnalysis),
+                status: 'success',
+                message: 'Analysis generated successfully',
+                data: getEntryAnalysisResponse(savedAnalysis, {
+                    model: result.model,
+                    cacheHit: false,
+                    durationMs: Date.now() - startedAt,
+                    inputTokens,
+                    outputTokens,
+                    totalTokens,
+                    generatedAt: savedAnalysis.createdAt.toISOString(),
+                }),
             };
         }
 
-        const prompt = ENTRY_ANALYSIS_SYSTEM_PROMPT
-            .replace('{theme_taxonomy}', JSON.stringify(ANALYSIS_THEMES))
-            .replace('{emotional_tone_taxonomy}', JSON.stringify(EMOTIONAL_TONES));
-
-        const result = await this._aiTextGenerator.generate({
-            messages: [
-                {
-                    role: AIMessageRole.System,
-                    content: prompt,
-                },
-                {
-                    role: AIMessageRole.User,
-                    content: journalContent,
-                },
-            ],
-            options: {
-                temperature: 0.3,
-                maxTokens: 1_000,
-            },
-        });
-
-        let analysisContent: IEntryAnalysisContentApiResponse;
-
-        try {
-            analysisContent = JSON.parse(result.content);
-        } catch {
-            throw new InternalServerErrorException(
-                ErrorMessagesEnum.EntryAnalysisParseFailed,
-            );
+    async getEntryAnalysisByTagsAndUserId(userId: number, tags: string[]): Promise < IEntryAnalysis[] > {
+            return await this._entryAnalysisRepository.findMatchingTagsByUserId(userId, tags);
         }
 
-        const savedAnalysis = await this._entryAnalysisRepository.create({
-            journalId: journal.id,
-            contentHash: currentHash,
-            summary: analysisContent.summary,
-            themes: analysisContent.themes,
-            emotionalTone: analysisContent.emotionalTone,
-            reflection: analysisContent.reflection,
-            suggestedActions: analysisContent.suggestedActions,
-            aiModel: result.model,
-        });
+    private _parseAnalysisResponse(rawContent: string): IEntryAnalysisContentApiResponse {
+        const cleaned = rawContent
+            .trim()
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/\s*```$/i, '')
+            .trim();
 
-        await this._insightAggregationService.incrementPendingEntries(userId);
-
-        // Trigger aggregation in the background
-        this._insightAggregationService
-            .maybeAggregate(userId)
-            .catch((error) => {
-                console.error(
-                    `Insight aggregation failed for user ${userId}`,
-                    error.stack,
-                );
-            });
-
-        void this._insightMilestoneService
-            .evaluateEligibility(
-                userId,
-                InsightGenerationTriggerReason.EntryAnalysisCompleted,
-            )
-            .then(async (eligibility) => {
-                const reservation =
-                    await this._insightMilestoneService.reserveGeneration(
-                    userId,
-                    eligibility,
-                    InsightGenerationTriggerReason.EntryAnalysisCompleted,
-                    );
-                if (reservation.reserved && reservation.runId) {
-                    await this._insightGenerationService.processReservedRun(
-                        reservation.runId,
-                        userId,
-                        eligibility.snapshot.latestSuccessfulGenerationCheckpoint,
-                    );
-                }
-            })
-            .catch((error) => {
-                console.error(
-                    `Insight eligibility evaluation failed for user ${userId}`,
-                    error instanceof Error ? error.stack : error,
-                );
-            });
-            
-        return {
-            status: ResponseStatus.Success,
-            message: SuccessMessagesEnum.EntryAnalysisGenerated,
-            data: getEntryAnalysisResponse(savedAnalysis),
-        };
-    }
-
-    async getEntryAnalysisByTagsandUserId(userId: number, tags: string[]): Promise<IEntryAnalysis[]> {
-        return await this._entryAnalysisRepository.findMatchingTagsByUserId(userId, tags);
+        try {
+            return JSON.parse(cleaned) as IEntryAnalysisContentApiResponse;
+        } catch {
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            if (firstBrace !== -1 && lastBrace > firstBrace) {
+                return JSON.parse(
+                    cleaned.slice(firstBrace, lastBrace + 1),
+                ) as IEntryAnalysisContentApiResponse;
+            }
+            throw new Error('Invalid JSON');
+        }
     }
 
     private _extractJournalText(content: JournalContentType | null | undefined): string {

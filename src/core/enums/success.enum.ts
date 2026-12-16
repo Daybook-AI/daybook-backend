@@ -3,7 +3,7 @@ export enum SuccessMessagesEnum {
     OtpSent = 'Otp has been sent to your email',
     OtpVerified = 'Your otp has been verified successfully',
     LoginSuccess = 'Login success',
-    LogoutSuccess = 'logout success',
+    LogoutSuccess = 'Logged out successfully.',
     ResetLinkSuccess = 'We have sent a password reset link.',
     PasswordChangeSuccess = 'Your password has been changed successfully. You can now sign in with your new password.',
 

@@ -1,6 +1,7 @@
-import { Body, Controller, Inject, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Inject, Post } from '@nestjs/common';
 import { IResponse } from 'src/core/common/interface';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
+import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
 import { IEntryAnalysis } from 'src/core/interfaces/entry-analysis.interface';
 import { ENTRY_ANALYSIS_SERVICE } from 'src/core/tokens/service.token';
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
@@ -14,10 +15,14 @@ export class EntryAnalysisController {
 
     @Post('')
     async generateAnalysis(
-        @Body() { journalId }: { journalId: number },
+        @Body() body: { journalId?: unknown },
         @CurrentUser('sub') userId: number):
         Promise<IResponse<IEntryAnalysis>> {
-        return this._entryAnalysisService.generateAnalysis(Number(journalId), Number(userId));
+        if (body?.journalId === undefined || body?.journalId === null || body?.journalId === '') {
+            throw new BadRequestException(ErrorMessagesEnum.JournalIdRequired);
+        }
+
+        return this._entryAnalysisService.generateAnalysis(Number(body.journalId), Number(userId));
     }
 
 }

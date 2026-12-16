@@ -2,10 +2,10 @@ import { Injectable } from "@nestjs/common";
 import { EntryAnalysis } from "generated/prisma/client";
 import { PrismaService } from "src/core/config/prisma/prisma.service";
 import { ICreateEntryAnalysis } from "src/core/interfaces/entry-analysis.interface";
-import { IEntryAnalysisReposiotry } from "src/core/repositories/interface/entry-analysis-repo.interface";
+import { IEntryAnalysisRepository } from "src/core/repositories/interface/entry-analysis-repo.interface";
 
 @Injectable()
-export class EntryAnalysisRepository implements IEntryAnalysisReposiotry {
+export class EntryAnalysisRepository implements IEntryAnalysisRepository {
     constructor(
         private readonly _prisma: PrismaService
     ) { }

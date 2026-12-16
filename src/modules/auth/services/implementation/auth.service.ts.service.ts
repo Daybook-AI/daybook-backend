@@ -4,7 +4,7 @@ import { USER_REPOSITORY } from 'src/core/tokens/repository.token';
 import { ACCESS_TOKEN_UTILITY, HASH_UTILITY, REFRESH_TOKEN_UTILITY } from 'src/core/tokens/utility.token';
 import { SuccessMessagesEnum } from 'src/core/enums/success.enum';
 import { EMAIL_SERVICE, OTP_SERVICE } from 'src/core/tokens/service.token';
-import { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from 'src/modules/auth/dtos/auth.dto';
+import { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from 'src/modules/auth/dto/auth.dto';
 import { RedisService } from 'src/core/config/redis/redis.service';
 import crypto from 'node:crypto';
 
@@ -93,16 +93,16 @@ export class AuthService implements IAuthService {
         }
     }
 
-    async veryfyOtp({ email, otp }: OtpVerifyPayloadDto): Promise<IResponse> {
-        const isemailVerfied = await this._otpService.verifyOtp(email, otp);
-        return {
-            status: isemailVerfied
-                ? ResponseStatus.Success
-                : ResponseStatus.Failed,
-            message: isemailVerfied
-                ? SuccessMessagesEnum.OtpVerified
-                : ErrorMessagesEnum.OtpVerificationFailed
+    async verifyOtp({ email, otp }: OtpVerifyPayloadDto): Promise<IResponse> {
+        const isEmailVerified = await this._otpService.verifyOtp(email, otp);
+        if (!isEmailVerified) {
+            throw new BadRequestException(ErrorMessagesEnum.OtpVerificationFailed);
         }
+
+        return {
+            status: 'success',
+            message: SuccessMessagesEnum.OtpVerified,
+        };
     }
 
     async validateLoginPayload(loginPayload: LoginPayloadDto): Promise<IResponse<IClientUserResponse>> {

@@ -1,6 +1,6 @@
 import type { IResponse } from "src/core/common/interface";
 import { IClientUserResponse } from "src/core/interfaces/user.interface";
-import type { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from "src/modules/auth/dtos/auth.dto";
+import type { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from "src/modules/auth/dto/auth.dto";
 
 export interface IAuthService {
     registerAccount(registerPayload: RegisterPayloadDto): Promise<IResponse<IClientUserResponse>>;
@@ -10,7 +10,7 @@ export interface IAuthService {
     getCurrentUser(userId: number): Promise<IResponse<IClientUserResponse>>;
 
     sendOtp(email: string): Promise<IResponse>;
-    veryfyOtp(eotpVerifyPayload: OtpVerifyPayloadDto): Promise<IResponse>;
+    verifyOtp(otpVerifyPayload: OtpVerifyPayloadDto): Promise<IResponse>;
 
     generateRefreshTokenWithJti(id: number, email: string): Promise<{ jti: string; token: string }>;
     storeRefreshSession(userId: string, jti: string, ttl: number): Promise<void>

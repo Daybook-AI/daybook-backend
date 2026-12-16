@@ -4,7 +4,7 @@ export enum ErrorMessagesEnum {
 
     EmailConflictErrorMessage = 'Email already exists.',
     EmailSentFailed = 'Failed to send email',
-    OtpVerificationFailed = 'Invalid Opt',
+    OtpVerificationFailed = 'Invalid or expired OTP',
     EmailNotExist = 'Email does not exist.',
     ResetLinkFailed = 'Failed to generate reset link',
     ResentLinkExpired = 'This password reset link has expired. Please request a new one to reset your password.',
@@ -16,13 +16,16 @@ export enum ErrorMessagesEnum {
 
     AccessTokenMissing = 'Access token is missing',
     InvalidAccessToken = 'Invalid access token payload',
-    ExpiredAcccesToken = 'Invalid or expired access token',
+    ExpiredAccessToken = 'Invalid or expired access token',
 
     RefreshTokenMissing = 'Refresh token is missing',
     InvalidRefreshToken = 'Invalid refresh token payload',
     ExpiredRefreshtoken = 'Invalid or expired refresh token',
 
-    JournalIdRequired = 'Journal ID is required',
+    JournalIdRequired = 'Journal ID is required.',
+    InvalidJournalId = 'Invalid journal ID.',
+    InvalidUserId = 'Invalid user ID.',
+    JournalNotFound = 'Journal entry not found.',
     FailedDbOp = 'Failed to do the requested task',
 
     EmptySearchQuery = 'Search field is empty',
