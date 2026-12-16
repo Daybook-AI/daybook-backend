@@ -17,7 +17,7 @@ import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
 
 import { CHAT_SYSTEM_PROMPT } from 'src/infra/ai/prompts/chat-system.prompt';
 
-import { IChatService } from 'src/modules/chat/services/interfaces/chat-service.interface';
+import { IChatSendAnalytics, IChatService } from 'src/modules/chat/services/interfaces/chat-service.interface';
 import { ConfigService } from '@nestjs/config';
 import { IUserMemoryService } from 'src/infra/user-memory-profile/user-memory-service.interface';
 import { USER_MEMORY_SERVICE } from 'src/infra/user-memory-profile/tokens';
@@ -189,7 +189,9 @@ export class ChatService implements IChatService {
     ): Promise<IApiResponse<{
         conversation: ChatConversation;
         messages: ChatMessage[];
+        analytics?: IChatSendAnalytics;
     }>> {
+        const startedAt = Date.now();
 
         if (
             !Number.isInteger(userId) ||
@@ -242,7 +244,8 @@ export class ChatService implements IChatService {
 
         const userMemoryFacts = await this._userMemoryService.getAllFacts(userId) ?? [];
 
-        const tagsFromLastMessage = await this._generateTagsCurrentForMessage(userMessage.content);
+        const tagGeneration = await this._generateTagsCurrentForMessage(userMessage.content);
+        const tagsFromLastMessage = tagGeneration.tags;
         await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
 
         const relevantJournalEntries = await this._getJournalContext(userId, tagsFromLastMessage) ?? [];
@@ -273,31 +276,40 @@ export class ChatService implements IChatService {
             },
         });
 
-        const parsedResponse = JSON.parse(response.content);
+        const parsedResponse = this._parseJsonContent<{ message?: string; title?: string }>(
+            response.content,
+            '{',
+            '}',
+        );
 
         if (!parsedResponse?.message?.trim()) {
             throw new BadRequestException('AI Response has no message body.');
         }
 
-        const title = parsedResponse.title
-            ? parsedResponse.title
-                .split(/\r?\n/, 1)[0]
-                .trim()
-                .replace(/^["'“”]+|["'“”]+$/g, '')
-                .slice(0, 60)
-                .trim()
-            : conversation.title;
+        const hasExistingTitle = Boolean(
+            conversation.title && conversation.title !== 'New Chat',
+        );
+
+        const title =
+            !hasExistingTitle && parsedResponse.title
+                ? parsedResponse.title
+                    .split(/\r?\n/, 1)[0]
+                    .trim()
+                    .replace(/^["'“”]+|["'“”]+$/g, '')
+                    .slice(0, 60)
+                    .trim() || conversation.title
+                : conversation.title;
 
         const [assistantMessage, updatedConversation] = await Promise.all([
-            await this._chatMessageRepository.create(
-                conversation.id,
-                ChatRole.ASSISTANT,
-                parsedResponse.message.trim(),
-            ),
-            await this._chatConversationRepository.updateById(
-                conversation.id,
-                { title }
-            )
+                this._chatMessageRepository.create(
+                    conversation.id,
+                    ChatRole.ASSISTANT,
+                    parsedResponse.message.trim(),
+                ),
+                    this._chatConversationRepository.updateById(
+                        conversation.id,
+                        { title }
+                    )
         ]);
 
         if (!updatedConversation) {
@@ -309,6 +321,16 @@ export class ChatService implements IChatService {
         this._conversationSummaryService.updateSummary(conversation.id)
             .catch(err => console.log('Failed to update conversation summary', err));
 
+        const inputTokens =
+            (tagGeneration.inputTokens ?? 0) + (response.inputTokens ?? 0);
+        const outputTokens =
+            (tagGeneration.outputTokens ?? 0) + (response.outputTokens ?? 0);
+        const hasTokenUsage =
+            tagGeneration.inputTokens !== undefined ||
+            tagGeneration.outputTokens !== undefined ||
+            response.inputTokens !== undefined ||
+            response.outputTokens !== undefined;
+
         return {
             status: 'success',
             message: SuccessMessagesEnum.ChatMessageSendSuccess,
@@ -318,11 +340,49 @@ export class ChatService implements IChatService {
                     userMessage,
                     assistantMessage,
                 ] satisfies ChatMessage[],
+                analytics: {
+                    model: response.model,
+                    durationMs: Date.now() - startedAt,
+                    inputTokens: hasTokenUsage ? inputTokens : undefined,
+                    outputTokens: hasTokenUsage ? outputTokens : undefined,
+                    totalTokens: hasTokenUsage ? inputTokens + outputTokens : undefined,
+                    extractedTags: tagsFromLastMessage,
+                    journalContextCount: relevantJournalEntries.length,
+                    generatedAt: assistantMessage.createdAt.toISOString(),
+                },
             },
         };
     }
 
-    private async _generateTagsCurrentForMessage(text: string): Promise<string[]> {
+    private _parseJsonContent<T>(
+        rawContent: string,
+        openChar: '{' | '[',
+        closeChar: '}' | ']',
+    ): T {
+        const cleaned = rawContent
+            .trim()
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/\s*```$/i, '')
+            .trim();
+
+        try {
+            return JSON.parse(cleaned) as T;
+        } catch {
+            const start = cleaned.indexOf(openChar);
+            const end = cleaned.lastIndexOf(closeChar);
+            if (start !== -1 && end > start) {
+                return JSON.parse(cleaned.slice(start, end + 1)) as T;
+            }
+            throw new BadRequestException('Failed to parse AI response.');
+        }
+    }
+
+    private async _generateTagsCurrentForMessage(text: string): Promise<{
+        tags: string[];
+        inputTokens?: number;
+        outputTokens?: number;
+    }> {
         const prompt = TAG_EXTRACTION_PROMPT
             .replace('{theme_taxonomy}', JSON.stringify(ANALYSIS_THEMES))
 
@@ -343,7 +403,11 @@ export class ChatService implements IChatService {
                 options: { temperature: 0.3, maxTokens: 300 }
             });
 
-            return JSON.parse(response.content);
+            return {
+                tags: this._parseJsonContent<string[]>(response.content, '[', ']'),
+                inputTokens: response.inputTokens,
+                outputTokens: response.outputTokens,
+            };
         } catch (error) {
             console.log(error)
             throw error;
