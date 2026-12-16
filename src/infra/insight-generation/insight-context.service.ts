@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
+import { InsightStatus } from 'generated/prisma/enums';
 import {
     InsightContextEvidence,
     InsightContextPreviousInsight,
@@ -26,7 +27,9 @@ export class InsightContextService {
                 this.prisma.insight.findMany({
                     where: {
                         userId,
-                        status: { in: ['ACTIVE', 'RESOLVED'] },
+                        status: {
+                            in: [InsightStatus.ACTIVE, InsightStatus.RESOLVED],
+                        },
                     },
                     select: {
                         id: true,
@@ -100,7 +103,7 @@ export class InsightContextService {
             }));
 
         const activeThemeText = previous
-            .filter((insight) => insight.status === 'ACTIVE')
+            .filter((insight) => insight.status === InsightStatus.ACTIVE)
             .map((insight) =>
                 `${insight.title} ${insight.category} ${insight.content}`,
             )
@@ -113,7 +116,10 @@ export class InsightContextService {
                     .toLowerCase();
             const activeEvidenceIds = new Set(
                 previous
-                    .filter((insight) => insight.status === 'ACTIVE')
+                    .filter(
+                        (insight) =>
+                            insight.status === InsightStatus.ACTIVE,
+                    )
                     .flatMap((insight) =>
                         insight.evidence.map((item) => item.journalId),
                     ),

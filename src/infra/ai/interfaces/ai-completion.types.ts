@@ -1,4 +1,6 @@
-export type AIMessageRole = 'system' | 'user' | 'assistant';
+import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+
+export { AIMessageRole };
 
 export interface IAIMessage {
     role: AIMessageRole;

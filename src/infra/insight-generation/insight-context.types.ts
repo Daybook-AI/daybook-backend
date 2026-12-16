@@ -1,3 +1,5 @@
+import { InsightStatus } from 'generated/prisma/enums';
+
 export interface InsightContextEvidence {
     journalId: number;
     analysisId: number;
@@ -15,7 +17,7 @@ export interface InsightContextPreviousInsight {
     title: string;
     description: string;
     confidence: number | null;
-    status: 'ACTIVE' | 'RESOLVED';
+    status: InsightStatus;
     firstObservedAt: string;
     lastObservedAt: string;
     resolvedAt: string | null;

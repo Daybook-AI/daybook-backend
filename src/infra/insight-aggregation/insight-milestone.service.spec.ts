@@ -1,4 +1,11 @@
 import { InsightMilestoneService } from './insight-milestone.service';
+import {
+    InsightEligibilityReason,
+    InsightEligibilityStatus,
+    InsightGenerationReservationReason,
+    InsightGenerationTriggerReason,
+} from 'src/core/enums/insight.enum';
+import { GenerationStatus } from 'generated/prisma/enums';
 
 describe('InsightMilestoneService', () => {
     const createRepository = (overrides: Record<string, unknown> = {}) =>
@@ -41,7 +48,7 @@ describe('InsightMilestoneService', () => {
             reserveGeneration: jest.fn().mockResolvedValue({
                 reserved: true,
                 runId: 42,
-                reasonCode: 'RESERVED',
+                reasonCode: InsightGenerationReservationReason.Reserved,
             }),
             ...overrides,
         }) as any;
@@ -52,18 +59,18 @@ describe('InsightMilestoneService', () => {
 
         const result = await service.evaluateEligibility(
             7,
-            'entry_analysis_completed',
+            InsightGenerationTriggerReason.EntryAnalysisCompleted,
         );
 
-        expect(result.status).toBe('ELIGIBLE');
-        expect(result.reasonCode).toBe('INITIAL_THRESHOLD_MET');
+        expect(result.status).toBe(InsightEligibilityStatus.Eligible);
+        expect(result.reasonCode).toBe(InsightEligibilityReason.InitialThresholdMet);
         expect(result.snapshot.latestAnalysisCheckpoint).toBe(20);
     });
 
     it('does not count a failed generation as a successful baseline', async () => {
         const failedRun = {
             id: 99,
-            status: 'FAILED',
+            status: GenerationStatus.FAILED,
             completedAt: new Date(),
             outputCheckpoint: 200,
         };
@@ -74,9 +81,12 @@ describe('InsightMilestoneService', () => {
         });
         const service = new InsightMilestoneService(repository);
 
-        await service.evaluateEligibility(7, 'entry_analysis_completed');
+        await service.evaluateEligibility(
+            7,
+            InsightGenerationTriggerReason.EntryAnalysisCompleted,
+        );
 
-        expect(failedRun.status).toBe('FAILED');
+        expect(failedRun.status).toBe(GenerationStatus.FAILED);
         expect(repository.findLatestCompletedGeneration).toHaveBeenCalledWith(
             7,
         );
@@ -103,12 +113,12 @@ describe('InsightMilestoneService', () => {
 
         const result = await service.evaluateEligibility(
             7,
-            'entry_analysis_completed',
+            InsightGenerationTriggerReason.EntryAnalysisCompleted,
         );
 
         expect(result.eligible).toBe(false);
         expect(result.reasonCode).toBe(
-            'INITIAL_ENTRIES_INSUFFICIENT',
+            InsightEligibilityReason.InitialEntriesInsufficient,
         );
     });
 
@@ -118,25 +128,25 @@ describe('InsightMilestoneService', () => {
 
         const eligibility = await service.evaluateEligibility(
             7,
-            'entry_analysis_completed',
+            InsightGenerationTriggerReason.EntryAnalysisCompleted,
         );
         expect(repository.reserveGeneration).not.toHaveBeenCalled();
 
         const reservation = await service.reserveGeneration(
             7,
             eligibility,
-            'entry_analysis_completed',
+            InsightGenerationTriggerReason.EntryAnalysisCompleted,
         );
 
         expect(reservation).toEqual({
             reserved: true,
             runId: 42,
-            reasonCode: 'RESERVED',
+            reasonCode: InsightGenerationReservationReason.Reserved,
         });
         expect(repository.reserveGeneration).toHaveBeenCalledWith(
             7,
             0,
-            'entry_analysis_completed',
+            InsightGenerationTriggerReason.EntryAnalysisCompleted,
         );
     });
 
@@ -144,19 +154,19 @@ describe('InsightMilestoneService', () => {
         const repository = createRepository({
             findActiveGeneration: jest.fn().mockResolvedValue({
                 id: 12,
-                status: 'PROCESSING',
+                status: GenerationStatus.PROCESSING,
             }),
         });
         const service = new InsightMilestoneService(repository);
 
         const result = await service.evaluateEligibility(
             7,
-            'entry_analysis_completed',
+            InsightGenerationTriggerReason.EntryAnalysisCompleted,
         );
 
-        expect(result.status).toBe('ALREADY_ACTIVE');
+        expect(result.status).toBe(InsightEligibilityStatus.AlreadyActive);
         expect(result.reasonCode).toBe(
-            'GENERATION_ALREADY_ACTIVE',
+            InsightEligibilityReason.GenerationAlreadyActive,
         );
     });
 });

@@ -1,4 +1,6 @@
 import { InsightDecisionProcessor } from './insight-decision-processor';
+import { InsightDecisionAction } from 'src/core/enums/insight.enum';
+import { GenerationStatus, InsightStatus } from 'generated/prisma/enums';
 
 describe('InsightDecisionProcessor', () => {
     it('creates an insight and evidence in the same transaction', async () => {
@@ -24,7 +26,7 @@ describe('InsightDecisionProcessor', () => {
         await processor.processAndComplete(
             [
                 {
-                    action: 'CREATE',
+                    action: InsightDecisionAction.Create,
                     targetInsightId: null,
                     category: 'habits' as any,
                     title: 'Improving sleep routines',
@@ -59,7 +61,7 @@ describe('InsightDecisionProcessor', () => {
                 data: expect.objectContaining({
                     userId: 7,
                     generationRunId: 9,
-                    status: 'ACTIVE',
+                    status: InsightStatus.ACTIVE,
                 }),
             }),
         );
@@ -74,7 +76,7 @@ describe('InsightDecisionProcessor', () => {
         expect(runUpdate).toHaveBeenCalledWith(
             expect.objectContaining({
                 data: expect.objectContaining({
-                    status: 'COMPLETED',
+                    status: GenerationStatus.COMPLETED,
                     createCount: 1,
                 }),
             }),
@@ -109,7 +111,7 @@ describe('InsightDecisionProcessor', () => {
         await processor.processAndComplete(
             [
                 {
-                    action: 'RETAIN',
+                    action: InsightDecisionAction.Retain,
                     targetInsightId: 30,
                     category: 'habits' as any,
                     title: 'Existing habit insight',

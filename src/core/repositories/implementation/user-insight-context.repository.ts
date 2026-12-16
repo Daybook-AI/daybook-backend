@@ -7,10 +7,15 @@ import {
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
 import { UserInsightContext } from 'generated/prisma/client';
 import { InsightGenerationRun } from 'generated/prisma/client';
+import { GenerationStatus } from 'generated/prisma/enums';
 import {
     InsightGenerationReservation,
     InsightMilestoneMetrics,
 } from '../interface/user-insight-context-repo.interface';
+import {
+    InsightGenerationReservationReason,
+    InsightGenerationTriggerReason,
+} from 'src/core/enums/insight.enum';
 
 @Injectable()
 export class UserInsightContextRepository implements IUserInsightContextRepository {
@@ -184,7 +189,7 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
         userId: number,
     ): Promise<InsightGenerationRun | null> {
         return this._prisma.insightGenerationRun.findFirst({
-            where: { userId, status: 'COMPLETED' },
+            where: { userId, status: GenerationStatus.COMPLETED },
             orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
         });
     }
@@ -195,7 +200,13 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
         return this._prisma.insightGenerationRun.findFirst({
             where: {
                 userId,
-                status: { in: ['PENDING', 'PROCESSING', 'RETRYING'] },
+                status: {
+                    in: [
+                        GenerationStatus.PENDING,
+                        GenerationStatus.PROCESSING,
+                        GenerationStatus.RETRYING,
+                    ],
+                },
             },
             orderBy: { createdAt: 'desc' },
         });
@@ -330,7 +341,7 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
     async reserveGeneration(
         userId: number,
         inputCheckpoint: number,
-        triggerReason: string,
+        triggerReason: InsightGenerationTriggerReason,
         workerId?: string,
     ): Promise<InsightGenerationReservation> {
         try {
@@ -338,7 +349,13 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                 const activeRun = await tx.insightGenerationRun.findFirst({
                     where: {
                         userId,
-                        status: { in: ['PENDING', 'PROCESSING', 'RETRYING'] },
+                        status: {
+                            in: [
+                                GenerationStatus.PENDING,
+                                GenerationStatus.PROCESSING,
+                                GenerationStatus.RETRYING,
+                            ],
+                        },
                     },
                     select: { id: true },
                 });
@@ -358,18 +375,22 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                         userId,
                         triggerReason,
                         inputCheckpoint,
-                        status: 'PENDING',
+                        status: GenerationStatus.PENDING,
                         workerId: workerId ?? null,
                     },
                 });
             });
 
             return run
-                ? { reserved: true, runId: run.id, reasonCode: 'RESERVED' }
+                ? {
+                    reserved: true,
+                    runId: run.id,
+                    reasonCode: InsightGenerationReservationReason.Reserved,
+                }
                 : {
                     reserved: false,
                     runId: null,
-                    reasonCode: 'ALREADY_ACTIVE',
+                    reasonCode: InsightGenerationReservationReason.AlreadyActive,
                 };
         } catch (error: unknown) {
             if (
@@ -381,7 +402,7 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                 return {
                     reserved: false,
                     runId: null,
-                    reasonCode: 'ALREADY_ACTIVE',
+                    reasonCode: InsightGenerationReservationReason.AlreadyActive,
                 };
             }
             throw error;
@@ -391,20 +412,26 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
     async recoverExpiredRuns(cutoff: Date): Promise<number> {
         const result = await this._prisma.insightGenerationRun.updateMany({
             where: {
-                status: { in: ['PENDING', 'PROCESSING', 'RETRYING'] },
+                status: {
+                    in: [
+                        GenerationStatus.PENDING,
+                        GenerationStatus.PROCESSING,
+                        GenerationStatus.RETRYING,
+                    ],
+                },
                 OR: [
                     {
-                        status: 'PROCESSING',
+                        status: GenerationStatus.PROCESSING,
                         leaseExpiresAt: { lt: cutoff },
                     },
                     {
-                        status: 'PENDING',
+                        status: GenerationStatus.PENDING,
                         createdAt: { lt: cutoff },
                     },
                 ],
             },
             data: {
-                status: 'FAILED',
+                status: GenerationStatus.FAILED,
                 errorMessage: 'Generation run lease expired before completion',
                 completedAt: new Date(),
             },

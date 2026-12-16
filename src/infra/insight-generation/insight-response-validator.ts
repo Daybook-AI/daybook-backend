@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { InsightCategory } from 'generated/prisma/enums';
+import {
+    InsightCategory,
+    InsightStatus,
+} from 'generated/prisma/enums';
+import { InsightDecisionAction } from 'src/core/enums/insight.enum';
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
 import {
     InsightDecision,
@@ -41,10 +45,10 @@ export class InsightResponseValidator {
         const seenTargets = new Set<number>();
         const seenCreateTitles = new Set<string>();
         const allowedActions = new Set([
-            'CREATE',
-            'UPDATE',
-            'RETAIN',
-            'RESOLVE',
+            InsightDecisionAction.Create,
+            InsightDecisionAction.Update,
+            InsightDecisionAction.Retain,
+            InsightDecisionAction.Resolve,
         ]);
         const allowedCategories = new Set(
             Object.values(InsightCategory),
@@ -120,7 +124,7 @@ export class InsightResponseValidator {
             }
 
             if (
-                decision.action === 'CREATE' &&
+                decision.action === InsightDecisionAction.Create &&
                 decision.targetInsightId !== null
             ) {
                 errors.push(
@@ -129,7 +133,11 @@ export class InsightResponseValidator {
                 continue;
             }
             if (
-                ['UPDATE', 'RETAIN', 'RESOLVE'].includes(decision.action) &&
+                [
+                    InsightDecisionAction.Update,
+                    InsightDecisionAction.Retain,
+                    InsightDecisionAction.Resolve,
+                ].includes(decision.action) &&
                 !Number.isInteger(decision.targetInsightId)
             ) {
                 errors.push(
@@ -139,7 +147,10 @@ export class InsightResponseValidator {
             }
 
             if (
-                ['CREATE', 'UPDATE'].includes(decision.action) &&
+                [
+                    InsightDecisionAction.Create,
+                    InsightDecisionAction.Update,
+                ].includes(decision.action) &&
                 decision.evidence.supportingJournalIds.length < 2
             ) {
                 errors.push(
@@ -150,7 +161,7 @@ export class InsightResponseValidator {
 
             if (
                 seenTargets.has(decision.targetInsightId as number) &&
-                decision.action !== 'CREATE'
+                decision.action !== InsightDecisionAction.Create
             ) {
                 errors.push(
                     `Decision ${index + 1} duplicates a target insight`,
@@ -161,7 +172,7 @@ export class InsightResponseValidator {
             const createKey =
                 `${decision.category}:${decision.title.trim().toLowerCase()}`;
             if (
-                decision.action === 'CREATE' &&
+                decision.action === InsightDecisionAction.Create &&
                 seenCreateTitles.has(createKey)
             ) {
                 errors.push(
@@ -171,7 +182,7 @@ export class InsightResponseValidator {
             }
 
             if (
-                decision.action !== 'CREATE' &&
+                decision.action !== InsightDecisionAction.Create &&
                 Number.isInteger(decision.targetInsightId)
             ) {
                 const target = await this.prisma.insight.findFirst({
@@ -188,8 +199,8 @@ export class InsightResponseValidator {
                     continue;
                 }
                 if (
-                    decision.action !== 'RETAIN' &&
-                    target.status !== 'ACTIVE'
+                    decision.action !== InsightDecisionAction.Retain &&
+                    target.status !== InsightStatus.ACTIVE
                 ) {
                     errors.push(
                         `Decision ${index + 1} targets a non-active insight`,
@@ -197,8 +208,8 @@ export class InsightResponseValidator {
                     continue;
                 }
                 if (
-                    decision.action === 'RETAIN' &&
-                    target.status !== 'ACTIVE'
+                    decision.action === InsightDecisionAction.Retain &&
+                    target.status !== InsightStatus.ACTIVE
                 ) {
                     errors.push(
                         `Decision ${index + 1} cannot retain a resolved insight`,

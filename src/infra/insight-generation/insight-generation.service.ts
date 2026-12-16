@@ -19,6 +19,8 @@ import {
     INSIGHT_OUTPUT_TOKEN_BUDGET,
     INSIGHT_PROMPT_VERSION,
 } from './insight-generation.config';
+import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+import { GenerationStatus } from 'generated/prisma/enums';
 
 @Injectable()
 export class InsightGenerationService
@@ -54,10 +56,10 @@ export class InsightGenerationService
             where: {
                 id: runId,
                 userId,
-                status: 'PENDING',
+                status: GenerationStatus.PENDING,
             },
             data: {
-                status: 'PROCESSING',
+                status: GenerationStatus.PROCESSING,
                 workerId,
                 startedAt: new Date(),
                 leaseExpiresAt,
@@ -98,11 +100,11 @@ export class InsightGenerationService
                     aiResult = await this.aiGenerator.generate({
                         messages: [
                             {
-                                role: 'system',
+                                role: AIMessageRole.System,
                                 content: INSIGHT_GENERATION_PROMPT,
                             },
                             {
-                                role: 'user',
+                                role: AIMessageRole.User,
                                 content: JSON.stringify(context),
                             },
                         ],
@@ -180,10 +182,10 @@ export class InsightGenerationService
                 where: {
                     id: runId,
                     userId,
-                    status: 'PROCESSING',
+                    status: GenerationStatus.PROCESSING,
                 },
                 data: {
-                    status: 'FAILED',
+                    status: GenerationStatus.FAILED,
                     errorMessage: this.getSafeErrorMessage(error),
                     completedAt: new Date(),
                     leaseExpiresAt: null,

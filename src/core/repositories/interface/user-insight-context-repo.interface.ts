@@ -1,5 +1,9 @@
 import { UserInsightContext } from 'generated/prisma/client';
 import { InsightGenerationRun } from 'generated/prisma/client';
+import {
+    InsightGenerationReservationReason,
+    InsightGenerationTriggerReason,
+} from 'src/core/enums/insight.enum';
 
 export interface EntryAnalysisWithJournal {
     id: number;
@@ -54,7 +58,7 @@ export interface IUserInsightContextRepository {
     reserveGeneration(
         userId: number,
         inputCheckpoint: number,
-        triggerReason: string,
+        triggerReason: InsightGenerationTriggerReason,
         workerId?: string,
     ): Promise<InsightGenerationReservation>;
     recoverExpiredRuns(cutoff: Date): Promise<number>;
@@ -76,5 +80,5 @@ export interface InsightMilestoneMetrics {
 export interface InsightGenerationReservation {
     reserved: boolean;
     runId: number | null;
-    reasonCode: 'RESERVED' | 'ALREADY_ACTIVE' | 'NOT_ELIGIBLE';
+    reasonCode: InsightGenerationReservationReason;
 }

@@ -5,9 +5,14 @@ import {
     DEFAULT_INSIGHT_MILESTONE_CONFIG,
     InsightMilestoneConfig,
 } from './insight-milestone.config';
-import { IInsightMilestoneService } from './insight-milestone.interface';
 import {
     InsightEligibilityReason,
+    InsightEligibilityStatus,
+    InsightGenerationReservationReason,
+    InsightGenerationTriggerReason,
+} from 'src/core/enums/insight.enum';
+import { IInsightMilestoneService } from './insight-milestone.interface';
+import {
     InsightEligibilityResult,
     InsightEligibilitySnapshot,
     InsightGenerationReservationResult,
@@ -22,7 +27,7 @@ export class InsightMilestoneService implements IInsightMilestoneService {
 
     async evaluateEligibility(
         userId: number,
-        triggerReason: string,
+        triggerReason: InsightGenerationTriggerReason,
     ): Promise<InsightEligibilityResult> {
         const config = this.getConfig();
         const recoveryCutoff = new Date(
@@ -33,9 +38,9 @@ export class InsightMilestoneService implements IInsightMilestoneService {
         const activeRun = await this.repository.findActiveGeneration(userId);
         if (activeRun) {
             return this.buildResult(
-                'ALREADY_ACTIVE',
+                InsightEligibilityStatus.AlreadyActive,
                 false,
-                'GENERATION_ALREADY_ACTIVE',
+                InsightEligibilityReason.GenerationAlreadyActive,
                 this.emptySnapshot(),
             );
         }
@@ -70,9 +75,9 @@ export class InsightMilestoneService implements IInsightMilestoneService {
         if (!latestCompleted) {
             if (metrics.initialAnalysisCount < config.minimumInitialEntries) {
                 return this.buildResult(
-                    'NOT_ELIGIBLE',
+                    InsightEligibilityStatus.NotEligible,
                     false,
-                    'INITIAL_ENTRIES_INSUFFICIENT',
+                    InsightEligibilityReason.InitialEntriesInsufficient,
                     snapshot,
                 );
             }
@@ -81,9 +86,9 @@ export class InsightMilestoneService implements IInsightMilestoneService {
                 config.minimumInitialJournalingDays
             ) {
                 return this.buildResult(
-                    'NOT_ELIGIBLE',
+                    InsightEligibilityStatus.NotEligible,
                     false,
-                    'INITIAL_DURATION_INSUFFICIENT',
+                    InsightEligibilityReason.InitialDurationInsufficient,
                     snapshot,
                 );
             }
@@ -92,9 +97,9 @@ export class InsightMilestoneService implements IInsightMilestoneService {
                 config.minimumInitialDistinctDays
             ) {
                 return this.buildResult(
-                    'NOT_ELIGIBLE',
+                    InsightEligibilityStatus.NotEligible,
                     false,
-                    'INITIAL_DISTINCT_DAYS_INSUFFICIENT',
+                    InsightEligibilityReason.InitialDistinctDaysInsufficient,
                     snapshot,
                 );
             }
@@ -105,17 +110,17 @@ export class InsightMilestoneService implements IInsightMilestoneService {
                 )
             ) {
                 return this.buildResult(
-                    'NOT_ELIGIBLE',
+                    InsightEligibilityStatus.NotEligible,
                     false,
-                    'INITIAL_CONTEXT_QUALITY_INSUFFICIENT',
+                    InsightEligibilityReason.InitialContextQualityInsufficient,
                     snapshot,
                 );
             }
 
             return this.buildResult(
-                'ELIGIBLE',
+                InsightEligibilityStatus.Eligible,
                 true,
-                'INITIAL_THRESHOLD_MET',
+                InsightEligibilityReason.InitialThresholdMet,
                 snapshot,
             );
         }
@@ -123,9 +128,9 @@ export class InsightMilestoneService implements IInsightMilestoneService {
         const completedAt = latestCompleted.completedAt;
         if (!completedAt) {
             return this.buildResult(
-                'NOT_ELIGIBLE',
+                InsightEligibilityStatus.NotEligible,
                 false,
-                'MINIMUM_INTERVAL_NOT_MET',
+                InsightEligibilityReason.MinimumIntervalNotMet,
                 snapshot,
             );
         }
@@ -138,9 +143,9 @@ export class InsightMilestoneService implements IInsightMilestoneService {
             config.minimumDaysBetweenGenerations
         ) {
             return this.buildResult(
-                'NOT_ELIGIBLE',
+                InsightEligibilityStatus.NotEligible,
                 false,
-                'MINIMUM_INTERVAL_NOT_MET',
+                InsightEligibilityReason.MinimumIntervalNotMet,
                 snapshot,
             );
         }
@@ -149,9 +154,9 @@ export class InsightMilestoneService implements IInsightMilestoneService {
             config.minimumSubsequentEntries
         ) {
             return this.buildResult(
-                'NOT_ELIGIBLE',
+                InsightEligibilityStatus.NotEligible,
                 false,
-                'NEW_ENTRIES_INSUFFICIENT',
+                InsightEligibilityReason.NewEntriesInsufficient,
                 snapshot,
             );
         }
@@ -160,9 +165,9 @@ export class InsightMilestoneService implements IInsightMilestoneService {
             config.minimumSubsequentDistinctDays
         ) {
             return this.buildResult(
-                'NOT_ELIGIBLE',
+                InsightEligibilityStatus.NotEligible,
                 false,
-                'DISTINCT_DAYS_INSUFFICIENT',
+                InsightEligibilityReason.DistinctDaysInsufficient,
                 snapshot,
             );
         }
@@ -186,17 +191,17 @@ export class InsightMilestoneService implements IInsightMilestoneService {
 
         if (!snapshot.meaningfulContextChanged) {
             return this.buildResult(
-                'NOT_ELIGIBLE',
+                InsightEligibilityStatus.NotEligible,
                 false,
-                'NO_MEANINGFUL_CONTEXT_CHANGE',
+                InsightEligibilityReason.NoMeaningfulContextChange,
                 snapshot,
             );
         }
 
         return this.buildResult(
-            'ELIGIBLE',
+            InsightEligibilityStatus.Eligible,
             true,
-            'SUBSEQUENT_THRESHOLD_MET',
+            InsightEligibilityReason.SubsequentThresholdMet,
             snapshot,
         );
     }
@@ -204,13 +209,13 @@ export class InsightMilestoneService implements IInsightMilestoneService {
     async reserveGeneration(
         userId: number,
         eligibility: InsightEligibilityResult,
-        triggerReason: string,
+        triggerReason: InsightGenerationTriggerReason,
     ): Promise<InsightGenerationReservationResult> {
         if (!eligibility.eligible) {
             return {
                 reserved: false,
                 runId: null,
-                reasonCode: 'NOT_ELIGIBLE',
+                reasonCode: InsightGenerationReservationReason.NotEligible,
             };
         }
 

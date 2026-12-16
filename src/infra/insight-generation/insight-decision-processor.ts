@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { InsightCategory } from 'generated/prisma/enums';
+import {
+    GenerationStatus,
+    InsightCategory,
+    InsightStatus,
+} from 'generated/prisma/enums';
+import { InsightDecisionAction } from 'src/core/enums/insight.enum';
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
 import { InsightDecision } from './insight-generation.types';
 
@@ -27,16 +32,16 @@ export class InsightDecisionProcessor {
     ): Promise<void> {
         await this.prisma.$transaction(async (tx) => {
             const counts = {
-                CREATE: 0,
-                UPDATE: 0,
-                RETAIN: 0,
-                RESOLVE: 0,
+                [InsightDecisionAction.Create]: 0,
+                [InsightDecisionAction.Update]: 0,
+                [InsightDecisionAction.Retain]: 0,
+                [InsightDecisionAction.Resolve]: 0,
             };
 
             for (const decision of decisions) {
                 counts[decision.action]++;
 
-                if (decision.action === 'CREATE') {
+                if (decision.action === InsightDecisionAction.Create) {
                     const insight = await tx.insight.create({
                         data: {
                             userId: completion.userId,
@@ -46,7 +51,7 @@ export class InsightDecisionProcessor {
                             title: decision.title,
                             content: decision.description,
                             confidence: decision.confidence,
-                            status: 'ACTIVE',
+                            status: InsightStatus.ACTIVE,
                             startCheckpoint:
                                 completion.inputCheckpoint,
                             endCheckpoint: null,
@@ -63,7 +68,7 @@ export class InsightDecisionProcessor {
                     );
                 }
 
-                if (decision.action === 'UPDATE') {
+                if (decision.action === InsightDecisionAction.Update) {
                     const targetId = decision.targetInsightId;
                     if (!targetId) {
                         continue;
@@ -99,7 +104,7 @@ export class InsightDecisionProcessor {
                     );
                 }
 
-                if (decision.action === 'RESOLVE') {
+                if (decision.action === InsightDecisionAction.Resolve) {
                     const targetId = decision.targetInsightId;
                     if (!targetId) {
                         continue;
@@ -107,7 +112,7 @@ export class InsightDecisionProcessor {
                     await tx.insight.update({
                         where: { id: targetId },
                         data: {
-                            status: 'RESOLVED',
+                            status: InsightStatus.RESOLVED,
                             resolvedAt: new Date(),
                             lastObservedAt: new Date(),
                             generationRunId: completion.runId,
@@ -119,7 +124,7 @@ export class InsightDecisionProcessor {
             await tx.insightGenerationRun.update({
                 where: { id: completion.runId },
                 data: {
-                    status: 'COMPLETED',
+                    status: GenerationStatus.COMPLETED,
                     outputCheckpoint: completion.outputCheckpoint,
                     modelUsed: completion.modelUsed,
                     contextVersion: completion.contextVersion,

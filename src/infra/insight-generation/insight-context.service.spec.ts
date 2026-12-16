@@ -1,4 +1,5 @@
 import { InsightContextService } from './insight-context.service';
+import { InsightStatus } from 'generated/prisma/enums';
 
 describe('InsightContextService', () => {
     it('deduplicates evidence by journal and includes active insight evidence', async () => {
@@ -20,7 +21,7 @@ describe('InsightContextService', () => {
                         title: 'Work stress pattern',
                         content: 'Recurring work stress',
                         confidence: 0.8,
-                        status: 'ACTIVE',
+                        status: InsightStatus.ACTIVE,
                         firstObservedAt: new Date('2026-01-01T00:00:00Z'),
                         lastObservedAt: new Date('2026-02-01T00:00:00Z'),
                         resolvedAt: null,

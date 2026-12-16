@@ -1,8 +1,10 @@
 import { InsightResponseValidator } from './insight-response-validator';
+import { InsightDecisionAction } from 'src/core/enums/insight.enum';
+import { InsightStatus } from 'generated/prisma/enums';
 
 describe('InsightResponseValidator', () => {
     const validCreate = {
-        action: 'CREATE',
+        action: InsightDecisionAction.Create,
         targetInsightId: null,
         category: 'habits',
         title: 'Improving sleep routines',
@@ -97,7 +99,7 @@ describe('InsightResponseValidator', () => {
             insight: {
                 findFirst: jest.fn().mockResolvedValue({
                     id: 30,
-                    status: 'ACTIVE',
+                    status: InsightStatus.ACTIVE,
                 }),
             },
             journal: {
@@ -109,7 +111,7 @@ describe('InsightResponseValidator', () => {
         };
         const validator = new InsightResponseValidator(prisma as any);
         const update = {
-            action: 'UPDATE',
+            action: InsightDecisionAction.Update,
             targetInsightId: 30,
             category: 'habits',
             title: 'Improving sleep routines',

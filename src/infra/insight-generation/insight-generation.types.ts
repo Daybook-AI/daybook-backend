@@ -1,10 +1,7 @@
 import { InsightCategory } from 'generated/prisma/enums';
+import { InsightDecisionAction } from 'src/core/enums/insight.enum';
 
-export type InsightDecisionAction =
-    | 'CREATE'
-    | 'UPDATE'
-    | 'RETAIN'
-    | 'RESOLVE';
+export { InsightDecisionAction };
 
 export interface InsightEvidenceContract {
     supportingJournalIds: number[];

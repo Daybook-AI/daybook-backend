@@ -30,4 +30,5 @@ export enum ErrorMessagesEnum {
     ConversationNotFound = 'Conversation not found',
 
     InternalServerErrorException = 'Something went wrong!',
+    EntryAnalysisParseFailed = 'Failed to parse AI analysis response',
 }
