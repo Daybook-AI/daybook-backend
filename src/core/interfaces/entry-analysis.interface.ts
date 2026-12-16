@@ -1,3 +1,13 @@
+export interface IEntryAnalysisAnalytics {
+    model: string;
+    cacheHit: boolean;
+    durationMs: number;
+    inputTokens?: number;
+    outputTokens?: number;
+    totalTokens?: number;
+    generatedAt: string;
+}
+
 export interface IEntryAnalysis {
     id: number;
     journalId: number;
@@ -9,6 +19,7 @@ export interface IEntryAnalysis {
     contentHash: string;
     aiModel?: string | null;
     createdAt: Date;
+    analytics?: IEntryAnalysisAnalytics;
 }
 
 export interface IEntryAnalysisContentApiResponse {
