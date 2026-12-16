@@ -57,7 +57,10 @@ export const ModelName = {
   ChatConversation: 'ChatConversation',
   ChatMessage: 'ChatMessage',
   UserMemoryProfile: 'UserMemoryProfile',
-  UserInsightContext: 'UserInsightContext'
+  UserInsightContext: 'UserInsightContext',
+  Insight: 'Insight',
+  InsightEvidence: 'InsightEvidence',
+  InsightGenerationRun: 'InsightGenerationRun'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -175,6 +178,59 @@ export const UserInsightContextScalarFieldEnum = {
 } as const
 
 export type UserInsightContextScalarFieldEnum = (typeof UserInsightContextScalarFieldEnum)[keyof typeof UserInsightContextScalarFieldEnum]
+
+
+export const InsightScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  category: 'category',
+  title: 'title',
+  content: 'content',
+  status: 'status',
+  confidence: 'confidence',
+  startCheckpoint: 'startCheckpoint',
+  endCheckpoint: 'endCheckpoint',
+  firstObservedAt: 'firstObservedAt',
+  lastObservedAt: 'lastObservedAt',
+  periodStart: 'periodStart',
+  periodEnd: 'periodEnd',
+  resolvedAt: 'resolvedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InsightScalarFieldEnum = (typeof InsightScalarFieldEnum)[keyof typeof InsightScalarFieldEnum]
+
+
+export const InsightEvidenceScalarFieldEnum = {
+  id: 'id',
+  insightId: 'insightId',
+  journalId: 'journalId'
+} as const
+
+export type InsightEvidenceScalarFieldEnum = (typeof InsightEvidenceScalarFieldEnum)[keyof typeof InsightEvidenceScalarFieldEnum]
+
+
+export const InsightGenerationRunScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  triggerReason: 'triggerReason',
+  inputCheckpoint: 'inputCheckpoint',
+  outputCheckpoint: 'outputCheckpoint',
+  status: 'status',
+  modelUsed: 'modelUsed',
+  promptTokens: 'promptTokens',
+  completionTokens: 'completionTokens',
+  totalTokens: 'totalTokens',
+  estimatedCost: 'estimatedCost',
+  errorMessage: 'errorMessage',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InsightGenerationRunScalarFieldEnum = (typeof InsightGenerationRunScalarFieldEnum)[keyof typeof InsightGenerationRunScalarFieldEnum]
 
 
 export const SortOrder = {

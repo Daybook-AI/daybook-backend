@@ -1,18 +1,10 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
-    Inject,
-    Injectable,
-    Logger,
-} from '@nestjs/common';
-
-import {
-    IUserInsightContextRepository,
     EntryAnalysisWithJournal,
+    IUserInsightContextRepository,
 } from 'src/core/repositories/interface/user-insight-context-repo.interface';
-
-import {
-    USER_INSIGHT_CONTEXT_REPOSITORY,
-} from 'src/core/tokens/repository.token';
-
+import { USER_INSIGHT_CONTEXT_REPOSITORY } from 'src/core/tokens/repository.token';
+import { IInsightAggregationService } from './insight-aggregation-service.interface';
 import {
     AggregatedInsightContext,
     AggregatedPatterns,
@@ -21,52 +13,49 @@ import {
     PatternFrequency,
     PatternTrend,
 } from './insight-aggregation.types';
-import { IInsightAggregationService } from 'src/infra/insight-aggregation/insight-aggregation-service.interface';
 
 const BATCH_SIZE = 100;
 const PERIOD_DAYS = 30;
-
 const MIN_INITIAL_ENTRIES = 10;
 const MIN_PENDING_ENTRIES = 10;
 const MIN_FALLBACK_ENTRIES = 5;
-
 const MIN_AGGREGATION_INTERVAL_DAYS = 7;
 const FALLBACK_INTERVAL_DAYS = 30;
 
 @Injectable()
 export class InsightAggregationService implements IInsightAggregationService {
-    private readonly _logger = new Logger(
-        InsightAggregationService.name,
-    );
+    private readonly _logger = new Logger(InsightAggregationService.name);
 
     constructor(
         @Inject(USER_INSIGHT_CONTEXT_REPOSITORY)
-        private readonly _userIngsightContextRepository:
-            IUserInsightContextRepository,
-    ) { }
+        private readonly _userInsightContextRepository: IUserInsightContextRepository,
+    ) {}
 
     async incrementPendingEntries(userId: number): Promise<void> {
-        await this._userIngsightContextRepository.incrementPendingEntries(userId);
+        await this._userInsightContextRepository.incrementPendingEntries(userId);
     }
 
-    async maybeAggregate(
+    async invalidateJournalContext(
         userId: number,
-    ): Promise<AggregationResult> {
-        const context =
-            await this._userIngsightContextRepository.upsert(userId);
+        journalId: number,
+    ): Promise<void> {
+        await this._userInsightContextRepository.invalidateJournalAnalyses(
+            userId,
+            journalId,
+        );
+        await this.aggregateUserContext(userId, true);
+    }
 
+    async maybeAggregate(userId: number): Promise<AggregationResult> {
+        const context = await this._userInsightContextRepository.upsert(userId);
         const pendingEntries = context.pendingEntries;
 
         if (pendingEntries <= 0) {
-            return {
-                aggregated: false,
-                reason: 'No pending entries',
-            };
+            return { aggregated: false, reason: 'No pending entries' };
         }
 
         const now = new Date();
 
-        // Initial aggregation.
         if (!context.lastGeneratedAt) {
             if (pendingEntries < MIN_INITIAL_ENTRIES) {
                 return {
@@ -74,26 +63,19 @@ export class InsightAggregationService implements IInsightAggregationService {
                     reason: 'Initial entry threshold not reached',
                 };
             }
-
             return this.aggregateUserContext(userId);
         }
 
         const daysSinceLastAggregation =
-            this.getDaysDifference(
-                context.lastGeneratedAt,
-                now,
-            );
+            this.getDaysDifference(context.lastGeneratedAt, now);
 
-        // Normal aggregation milestone.
         if (
             pendingEntries >= MIN_PENDING_ENTRIES &&
-            daysSinceLastAggregation >=
-            MIN_AGGREGATION_INTERVAL_DAYS
+            daysSinceLastAggregation >= MIN_AGGREGATION_INTERVAL_DAYS
         ) {
             return this.aggregateUserContext(userId);
         }
 
-        // Periodic fallback.
         if (
             pendingEntries >= MIN_FALLBACK_ENTRIES &&
             daysSinceLastAggregation >= FALLBACK_INTERVAL_DAYS
@@ -109,136 +91,94 @@ export class InsightAggregationService implements IInsightAggregationService {
 
     async aggregateUserContext(
         userId: number,
+        forceRecalculation = false,
     ): Promise<AggregationResult> {
-        const context =
-            await this._userIngsightContextRepository.upsert(userId);
-
+        const context = await this._userInsightContextRepository.upsert(userId);
         const checkpoint = context.lastGenerationCheckpoint;
-
-        // Fetch unprocessed analyses.
         const newAnalyses =
-            await this._userIngsightContextRepository
-                .findUnprocessedAnalyses(
-                    userId,
-                    checkpoint,
-                    BATCH_SIZE,
-                );
+            await this._userInsightContextRepository.findUnprocessedAnalyses(
+                userId,
+                checkpoint,
+                BATCH_SIZE,
+            );
 
-        if (newAnalyses.length === 0) {
-            return {
-                aggregated: false,
-                reason: 'No new analyses found',
-            };
+        if (newAnalyses.length === 0 && !forceRecalculation) {
+            return { aggregated: false, reason: 'No new analyses found' };
         }
 
-        const newCheckpoint =
-            newAnalyses[newAnalyses.length - 1].id;
+        const latestAnalysisId =
+            await this._userInsightContextRepository.findLatestAnalysisId(userId);
+        const newCheckpoint = forceRecalculation
+            ? Math.max(checkpoint, latestAnalysisId)
+            : newAnalyses[newAnalyses.length - 1].id;
 
         const now = new Date();
-
-        // Define comparison periods.
         const currentPeriodStart = new Date(now);
-
         currentPeriodStart.setDate(
             currentPeriodStart.getDate() - PERIOD_DAYS,
         );
-
-        const previousPeriodStart = new Date(
-            currentPeriodStart,
-        );
-
+        const previousPeriodStart = new Date(currentPeriodStart);
         previousPeriodStart.setDate(
             previousPeriodStart.getDate() - PERIOD_DAYS,
         );
 
-        // Fetch historical analyses.
         const historicalAnalyses =
-            await this._userIngsightContextRepository
-                .findAnalysesByPeriod(
-                    userId,
-                    previousPeriodStart,
-                    now,
-                );
+            await this._userInsightContextRepository.findAnalysesByPeriod(
+                userId,
+                previousPeriodStart,
+                now,
+            );
 
         const currentAnalyses = historicalAnalyses.filter(
-            (analysis) =>
-                analysis.journal.createdAt >= currentPeriodStart,
+            (analysis) => analysis.journal.createdAt >= currentPeriodStart,
         );
-
         const previousAnalyses = historicalAnalyses.filter(
-            (analysis) =>
-                analysis.journal.createdAt < currentPeriodStart,
+            (analysis) => analysis.journal.createdAt < currentPeriodStart,
         );
 
-        // Extract patterns.
-        const currentPatterns: AggregatedPatterns =
-            this.extractPatterns(currentAnalyses);
+        const currentPatterns = this.extractPatterns(currentAnalyses);
+        const previousPatterns = this.extractPatterns(previousAnalyses);
+        const trends = this.calculateTrends(
+            currentPatterns.themes,
+            previousPatterns.themes,
+        );
+        const dailyActivity = this.calculateDailyActivity(currentAnalyses);
+        const observations = this.generateObservations(
+            currentPatterns,
+            trends,
+        );
 
-        const previousPatterns: AggregatedPatterns =
-            this.extractPatterns(previousAnalyses);
-
-        // Calculate trends.
-        const trends: PatternTrend[] =
-            this.calculateTrends(
-                currentPatterns.themes,
-                previousPatterns.themes,
-            );
-
-        // Calculate daily activity.
-        const dailyActivity: DailyActivity[] =
-            this.calculateDailyActivity(currentAnalyses);
-
-        // Generate factual observations.
-        const observations: string[] =
-            this.generateObservations(
-                currentPatterns,
-                trends,
-            );
-
-        // Build aggregated context.
         const aggregatedContext: AggregatedInsightContext = {
             schemaVersion: 1,
-
             period: {
                 start: currentPeriodStart.toISOString(),
                 end: now.toISOString(),
             },
-
             statistics: {
                 totalEntries: new Set(
-                    currentAnalyses.map(
-                        (analysis) => analysis.journalId,
-                    ),
+                    currentAnalyses.map((analysis) => analysis.journalId),
                 ).size,
-
                 analyzedEntries: currentAnalyses.length,
             },
-
             patterns: currentPatterns,
-
-            trends: {
-                themes: trends,
-            },
-
+            trends: { themes: trends },
             dailyActivity,
-
             recentObservations: observations,
-
             generatedAt: now.toISOString(),
         };
 
-        // Persist aggregation through repository.
         const updatedContext =
-            await this._userIngsightContextRepository
-                .updateAggregation(
-                    userId,
-                    {
-                        context: aggregatedContext,
-                        checkpoint: newCheckpoint,
-                        processedEntries: newAnalyses.length,
-                        generatedAt: now,
-                    },
-                );
+            await this._userInsightContextRepository.updateAggregation(
+                userId,
+                {
+                    context: aggregatedContext,
+                    checkpoint: newCheckpoint,
+                    processedEntries: forceRecalculation
+                        ? 0
+                        : newAnalyses.length,
+                    generatedAt: now,
+                },
+            );
 
         this._logger.log(
             `Successfully aggregated ${newAnalyses.length} entries for user ${userId}`,
@@ -264,32 +204,20 @@ export class InsightAggregationService implements IInsightAggregationService {
             if (Array.isArray(analysis.themes)) {
                 themes.push(...analysis.themes);
             }
-
-            if (
-                typeof analysis.emotionalTone === 'string' &&
-                analysis.emotionalTone.trim()
-            ) {
-                emotionalTones.push(analysis.emotionalTone);
+            if (Array.isArray(analysis.emotionalTone)) {
+                emotionalTones.push(...analysis.emotionalTone);
             }
-
             if (Array.isArray(analysis.suggestedActions)) {
-                suggestedActions.push(
-                    ...analysis.suggestedActions,
-                );
+                suggestedActions.push(...analysis.suggestedActions);
             }
         }
 
         return {
-            themes: this.countPatterns(
-                themes,
-                analyses.length,
-            ),
-
+            themes: this.countPatterns(themes, analyses.length),
             emotionalTones: this.countPatterns(
                 emotionalTones,
                 analyses.length,
             ),
-
             suggestedActions: this.countPatterns(
                 suggestedActions,
                 analyses.length,
@@ -317,22 +245,16 @@ export class InsightAggregationService implements IInsightAggregationService {
                 continue;
             }
 
-            counts.set(
-                normalized,
-                (counts.get(normalized) ?? 0) + 1,
-            );
+            counts.set(normalized, (counts.get(normalized) ?? 0) + 1);
         }
 
         return Array.from(counts.entries())
             .map(([name, count]) => ({
                 name,
                 count,
-
                 frequency:
                     totalEntries > 0
-                        ? Number(
-                            (count / totalEntries).toFixed(2),
-                        )
+                        ? Number((count / totalEntries).toFixed(2))
                         : 0,
             }))
             .sort((a, b) => b.count - a.count);
@@ -343,16 +265,11 @@ export class InsightAggregationService implements IInsightAggregationService {
         previous: PatternFrequency[],
     ): PatternTrend[] {
         const previousMap = new Map(
-            previous.map((pattern) => [
-                pattern.name,
-                pattern.count,
-            ]),
+            previous.map((pattern) => [pattern.name, pattern.count]),
         );
 
         return current.map((pattern) => {
-            const previousCount =
-                previousMap.get(pattern.name) ?? 0;
-
+            const previousCount = previousMap.get(pattern.name) ?? 0;
             let direction: PatternTrend['direction'];
 
             if (previousCount === 0) {
@@ -383,19 +300,14 @@ export class InsightAggregationService implements IInsightAggregationService {
             const date = analysis.journal.createdAt
                 .toISOString()
                 .split('T')[0];
-
             if (!activity.has(date)) {
                 activity.set(date, new Set<number>());
             }
-
             activity.get(date)!.add(analysis.journalId);
         }
 
         return Array.from(activity.entries())
-            .map(([date, entries]) => ({
-                date,
-                entries: entries.size,
-            }))
+            .map(([date, entries]) => ({ date, entries: entries.size }))
             .sort((a, b) => a.date.localeCompare(b.date));
     }
 
@@ -417,7 +329,6 @@ export class InsightAggregationService implements IInsightAggregationService {
                     `"${trend.name}" appeared more frequently than in the previous period.`,
                 );
             }
-
             if (trend.direction === 'decreasing') {
                 observations.push(
                     `"${trend.name}" appeared less frequently than in the previous period.`,
@@ -428,13 +339,7 @@ export class InsightAggregationService implements IInsightAggregationService {
         return observations.slice(0, 10);
     }
 
-    private getDaysDifference(
-        start: Date,
-        end: Date,
-    ): number {
-        const difference =
-            end.getTime() - start.getTime();
-
-        return difference / (1000 * 60 * 60 * 24);
+    private getDaysDifference(start: Date, end: Date): number {
+        return (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
     }
 }

@@ -245,6 +245,7 @@ export type JournalWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Journal"> | Date | string
   isDeleted?: Prisma.BoolFilter<"Journal"> | boolean
   entryAnalyses?: Prisma.EntryAnalysisListRelationFilter
+  insightEvidence?: Prisma.InsightEvidenceListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }
 
@@ -259,6 +260,7 @@ export type JournalOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   entryAnalyses?: Prisma.EntryAnalysisOrderByRelationAggregateInput
+  insightEvidence?: Prisma.InsightEvidenceOrderByRelationAggregateInput
   user?: Prisma.UserOrderByWithRelationInput
 }
 
@@ -276,6 +278,7 @@ export type JournalWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Journal"> | Date | string
   isDeleted?: Prisma.BoolFilter<"Journal"> | boolean
   entryAnalyses?: Prisma.EntryAnalysisListRelationFilter
+  insightEvidence?: Prisma.InsightEvidenceListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }, "id">
 
@@ -320,6 +323,7 @@ export type JournalCreateInput = {
   updatedAt?: Date | string
   isDeleted?: boolean
   entryAnalyses?: Prisma.EntryAnalysisCreateNestedManyWithoutJournalInput
+  insightEvidence?: Prisma.InsightEvidenceCreateNestedManyWithoutJournalInput
   user: Prisma.UserCreateNestedOneWithoutJournalsInput
 }
 
@@ -334,6 +338,7 @@ export type JournalUncheckedCreateInput = {
   updatedAt?: Date | string
   isDeleted?: boolean
   entryAnalyses?: Prisma.EntryAnalysisUncheckedCreateNestedManyWithoutJournalInput
+  insightEvidence?: Prisma.InsightEvidenceUncheckedCreateNestedManyWithoutJournalInput
 }
 
 export type JournalUpdateInput = {
@@ -345,6 +350,7 @@ export type JournalUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   entryAnalyses?: Prisma.EntryAnalysisUpdateManyWithoutJournalNestedInput
+  insightEvidence?: Prisma.InsightEvidenceUpdateManyWithoutJournalNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutJournalsNestedInput
 }
 
@@ -359,6 +365,7 @@ export type JournalUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   entryAnalyses?: Prisma.EntryAnalysisUncheckedUpdateManyWithoutJournalNestedInput
+  insightEvidence?: Prisma.InsightEvidenceUncheckedUpdateManyWithoutJournalNestedInput
 }
 
 export type JournalCreateManyInput = {
@@ -529,6 +536,20 @@ export type JournalUpdateOneRequiredWithoutEntryAnalysesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.JournalUpdateToOneWithWhereWithoutEntryAnalysesInput, Prisma.JournalUpdateWithoutEntryAnalysesInput>, Prisma.JournalUncheckedUpdateWithoutEntryAnalysesInput>
 }
 
+export type JournalCreateNestedOneWithoutInsightEvidenceInput = {
+  create?: Prisma.XOR<Prisma.JournalCreateWithoutInsightEvidenceInput, Prisma.JournalUncheckedCreateWithoutInsightEvidenceInput>
+  connectOrCreate?: Prisma.JournalCreateOrConnectWithoutInsightEvidenceInput
+  connect?: Prisma.JournalWhereUniqueInput
+}
+
+export type JournalUpdateOneRequiredWithoutInsightEvidenceNestedInput = {
+  create?: Prisma.XOR<Prisma.JournalCreateWithoutInsightEvidenceInput, Prisma.JournalUncheckedCreateWithoutInsightEvidenceInput>
+  connectOrCreate?: Prisma.JournalCreateOrConnectWithoutInsightEvidenceInput
+  upsert?: Prisma.JournalUpsertWithoutInsightEvidenceInput
+  connect?: Prisma.JournalWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.JournalUpdateToOneWithWhereWithoutInsightEvidenceInput, Prisma.JournalUpdateWithoutInsightEvidenceInput>, Prisma.JournalUncheckedUpdateWithoutInsightEvidenceInput>
+}
+
 export type JournalCreateWithoutUserInput = {
   title: string
   content: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -538,6 +559,7 @@ export type JournalCreateWithoutUserInput = {
   updatedAt?: Date | string
   isDeleted?: boolean
   entryAnalyses?: Prisma.EntryAnalysisCreateNestedManyWithoutJournalInput
+  insightEvidence?: Prisma.InsightEvidenceCreateNestedManyWithoutJournalInput
 }
 
 export type JournalUncheckedCreateWithoutUserInput = {
@@ -550,6 +572,7 @@ export type JournalUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   isDeleted?: boolean
   entryAnalyses?: Prisma.EntryAnalysisUncheckedCreateNestedManyWithoutJournalInput
+  insightEvidence?: Prisma.InsightEvidenceUncheckedCreateNestedManyWithoutJournalInput
 }
 
 export type JournalCreateOrConnectWithoutUserInput = {
@@ -601,6 +624,7 @@ export type JournalCreateWithoutEntryAnalysesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   isDeleted?: boolean
+  insightEvidence?: Prisma.InsightEvidenceCreateNestedManyWithoutJournalInput
   user: Prisma.UserCreateNestedOneWithoutJournalsInput
 }
 
@@ -614,6 +638,7 @@ export type JournalUncheckedCreateWithoutEntryAnalysesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   isDeleted?: boolean
+  insightEvidence?: Prisma.InsightEvidenceUncheckedCreateNestedManyWithoutJournalInput
 }
 
 export type JournalCreateOrConnectWithoutEntryAnalysesInput = {
@@ -640,6 +665,7 @@ export type JournalUpdateWithoutEntryAnalysesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  insightEvidence?: Prisma.InsightEvidenceUpdateManyWithoutJournalNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutJournalsNestedInput
 }
 
@@ -653,6 +679,73 @@ export type JournalUncheckedUpdateWithoutEntryAnalysesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  insightEvidence?: Prisma.InsightEvidenceUncheckedUpdateManyWithoutJournalNestedInput
+}
+
+export type JournalCreateWithoutInsightEvidenceInput = {
+  title: string
+  content: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  mood?: string | null
+  tags?: Prisma.JournalCreatetagsInput | string[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isDeleted?: boolean
+  entryAnalyses?: Prisma.EntryAnalysisCreateNestedManyWithoutJournalInput
+  user: Prisma.UserCreateNestedOneWithoutJournalsInput
+}
+
+export type JournalUncheckedCreateWithoutInsightEvidenceInput = {
+  id?: number
+  userId: number
+  title: string
+  content: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  mood?: string | null
+  tags?: Prisma.JournalCreatetagsInput | string[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isDeleted?: boolean
+  entryAnalyses?: Prisma.EntryAnalysisUncheckedCreateNestedManyWithoutJournalInput
+}
+
+export type JournalCreateOrConnectWithoutInsightEvidenceInput = {
+  where: Prisma.JournalWhereUniqueInput
+  create: Prisma.XOR<Prisma.JournalCreateWithoutInsightEvidenceInput, Prisma.JournalUncheckedCreateWithoutInsightEvidenceInput>
+}
+
+export type JournalUpsertWithoutInsightEvidenceInput = {
+  update: Prisma.XOR<Prisma.JournalUpdateWithoutInsightEvidenceInput, Prisma.JournalUncheckedUpdateWithoutInsightEvidenceInput>
+  create: Prisma.XOR<Prisma.JournalCreateWithoutInsightEvidenceInput, Prisma.JournalUncheckedCreateWithoutInsightEvidenceInput>
+  where?: Prisma.JournalWhereInput
+}
+
+export type JournalUpdateToOneWithWhereWithoutInsightEvidenceInput = {
+  where?: Prisma.JournalWhereInput
+  data: Prisma.XOR<Prisma.JournalUpdateWithoutInsightEvidenceInput, Prisma.JournalUncheckedUpdateWithoutInsightEvidenceInput>
+}
+
+export type JournalUpdateWithoutInsightEvidenceInput = {
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  mood?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.JournalUpdatetagsInput | string[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  entryAnalyses?: Prisma.EntryAnalysisUpdateManyWithoutJournalNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutJournalsNestedInput
+}
+
+export type JournalUncheckedUpdateWithoutInsightEvidenceInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  mood?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.JournalUpdatetagsInput | string[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  entryAnalyses?: Prisma.EntryAnalysisUncheckedUpdateManyWithoutJournalNestedInput
 }
 
 export type JournalCreateManyUserInput = {
@@ -675,6 +768,7 @@ export type JournalUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   entryAnalyses?: Prisma.EntryAnalysisUpdateManyWithoutJournalNestedInput
+  insightEvidence?: Prisma.InsightEvidenceUpdateManyWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateWithoutUserInput = {
@@ -687,6 +781,7 @@ export type JournalUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   entryAnalyses?: Prisma.EntryAnalysisUncheckedUpdateManyWithoutJournalNestedInput
+  insightEvidence?: Prisma.InsightEvidenceUncheckedUpdateManyWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateManyWithoutUserInput = {
@@ -707,10 +802,12 @@ export type JournalUncheckedUpdateManyWithoutUserInput = {
 
 export type JournalCountOutputType = {
   entryAnalyses: number
+  insightEvidence: number
 }
 
 export type JournalCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   entryAnalyses?: boolean | JournalCountOutputTypeCountEntryAnalysesArgs
+  insightEvidence?: boolean | JournalCountOutputTypeCountInsightEvidenceArgs
 }
 
 /**
@@ -730,6 +827,13 @@ export type JournalCountOutputTypeCountEntryAnalysesArgs<ExtArgs extends runtime
   where?: Prisma.EntryAnalysisWhereInput
 }
 
+/**
+ * JournalCountOutputType without action
+ */
+export type JournalCountOutputTypeCountInsightEvidenceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.InsightEvidenceWhereInput
+}
+
 
 export type JournalSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -742,6 +846,7 @@ export type JournalSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   updatedAt?: boolean
   isDeleted?: boolean
   entryAnalyses?: boolean | Prisma.Journal$entryAnalysesArgs<ExtArgs>
+  insightEvidence?: boolean | Prisma.Journal$insightEvidenceArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   _count?: boolean | Prisma.JournalCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["journal"]>
@@ -787,6 +892,7 @@ export type JournalSelectScalar = {
 export type JournalOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "title" | "content" | "mood" | "tags" | "createdAt" | "updatedAt" | "isDeleted", ExtArgs["result"]["journal"]>
 export type JournalInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   entryAnalyses?: boolean | Prisma.Journal$entryAnalysesArgs<ExtArgs>
+  insightEvidence?: boolean | Prisma.Journal$insightEvidenceArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   _count?: boolean | Prisma.JournalCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -801,6 +907,7 @@ export type $JournalPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   name: "Journal"
   objects: {
     entryAnalyses: Prisma.$EntryAnalysisPayload<ExtArgs>[]
+    insightEvidence: Prisma.$InsightEvidencePayload<ExtArgs>[]
     user: Prisma.$UserPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1208,6 +1315,7 @@ readonly fields: JournalFieldRefs;
 export interface Prisma__JournalClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   entryAnalyses<T extends Prisma.Journal$entryAnalysesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Journal$entryAnalysesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EntryAnalysisPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  insightEvidence<T extends Prisma.Journal$insightEvidenceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Journal$insightEvidenceArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InsightEvidencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1669,6 +1777,30 @@ export type Journal$entryAnalysesArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.EntryAnalysisScalarFieldEnum | Prisma.EntryAnalysisScalarFieldEnum[]
+}
+
+/**
+ * Journal.insightEvidence
+ */
+export type Journal$insightEvidenceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InsightEvidence
+   */
+  select?: Prisma.InsightEvidenceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InsightEvidence
+   */
+  omit?: Prisma.InsightEvidenceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InsightEvidenceInclude<ExtArgs> | null
+  where?: Prisma.InsightEvidenceWhereInput
+  orderBy?: Prisma.InsightEvidenceOrderByWithRelationInput | Prisma.InsightEvidenceOrderByWithRelationInput[]
+  cursor?: Prisma.InsightEvidenceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.InsightEvidenceScalarFieldEnum | Prisma.InsightEvidenceScalarFieldEnum[]
 }
 
 /**

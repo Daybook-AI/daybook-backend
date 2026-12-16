@@ -103,22 +103,26 @@ export class JournalRepository implements IJournalRepository {
         });
     }
 
-    async updateOneByJournalId(journalId: number, data: Prisma.JournalUpdateManyMutationInput,): Promise<Journal | null> {
+    async updateOneByJournalId(userId: number, journalId: number, data: Prisma.JournalUpdateManyMutationInput): Promise<Journal | null> {
         const result = await this._prisma.journal.updateMany({
             where: {
                 id: journalId,
+                userId,
+                isDeleted: false,
             },
             data,
         });
 
         if (result.count === 0) {
-            throw new Error(ErrorMessagesEnum.FailedDbOp);
+            return null;
         }
 
-        return await this._prisma.journal.findUnique({
+        return await this._prisma.journal.findFirst({
             where: {
                 id: journalId,
-            },
+                userId,
+                isDeleted: false,
+            }
         });
     }
 
@@ -126,14 +130,27 @@ export class JournalRepository implements IJournalRepository {
         return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
     }
 
-    deleteOneByJournalId(journalId: number): Promise<Journal> {
-        return this._prisma.journal.update({
+    async deleteOneByJournalId(userId: number, journalId: number): Promise<Journal | null> {
+        const result = await this._prisma.journal.updateMany({
             where: {
-                id: journalId
+                id: journalId,
+                userId,
+                isDeleted: false,
             },
             data: {
-                isDeleted: true
-            }
+                isDeleted: true,
+            },
+        });
+
+        if (result.count === 0) {
+            return null;
+        }
+
+        return await this._prisma.journal.findFirst({
+            where: {
+                id: journalId,
+                userId,
+            },
         });
     }
 }

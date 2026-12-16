@@ -1,4 +1,3 @@
-
 export interface PatternFrequency {
     name: string;
     count: number;
@@ -25,36 +24,13 @@ export interface AggregatedPatterns {
 
 export interface AggregatedInsightContext {
     schemaVersion: number;
-
-    period: {
-        start: string;
-        end: string;
-    };
-
-    statistics: {
-        totalEntries: number;
-        analyzedEntries: number;
-    };
-
+    period: { start: string; end: string };
+    statistics: { totalEntries: number; analyzedEntries: number };
     patterns: AggregatedPatterns;
-
-    trends: {
-        themes: PatternTrend[];
-    };
-
+    trends: { themes: PatternTrend[] };
     dailyActivity: DailyActivity[];
-
     recentObservations: string[];
-
     generatedAt: string;
-}
-
-export interface AggregationCheckResult {
-    aggregated: boolean;
-    reason: string;
-    processedEntries?: number;
-    checkpoint?: number;
-    version?: number;
 }
 
 export interface AggregationResult {

@@ -276,6 +276,7 @@ export type EntryAnalysisOrderByWithRelationInput = {
 
 export type EntryAnalysisWhereUniqueInput = Prisma.AtLeast<{
   id?: number
+  journalId_contentHash?: Prisma.EntryAnalysisJournalIdContentHashCompoundUniqueInput
   AND?: Prisma.EntryAnalysisWhereInput | Prisma.EntryAnalysisWhereInput[]
   OR?: Prisma.EntryAnalysisWhereInput[]
   NOT?: Prisma.EntryAnalysisWhereInput | Prisma.EntryAnalysisWhereInput[]
@@ -290,7 +291,7 @@ export type EntryAnalysisWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"EntryAnalysis"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"EntryAnalysis"> | Date | string
   journal?: Prisma.XOR<Prisma.JournalScalarRelationFilter, Prisma.JournalWhereInput>
-}, "id">
+}, "id" | "journalId_contentHash">
 
 export type EntryAnalysisOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -430,6 +431,11 @@ export type EntryAnalysisListRelationFilter = {
 
 export type EntryAnalysisOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type EntryAnalysisJournalIdContentHashCompoundUniqueInput = {
+  journalId: number
+  contentHash: string
 }
 
 export type EntryAnalysisCountOrderByAggregateInput = {
