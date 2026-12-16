@@ -13,6 +13,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { EntryAnalysisModule } from 'src/modules/entry-analysis/entry-analysis.module';
 import { ChatModule } from 'src/modules/chat/chat.module';
 import { HealthController } from 'src/health/db-connect';
+import { InsightsModule } from 'src/modules/insights/insights.module';
 
 @Module({
   imports: [
@@ -52,11 +53,10 @@ import { HealthController } from 'src/health/db-connect';
       throttlers: [
         {
           ttl: 60_000,
-          limit: 100
-        }
-      ]
+          limit: 100,
+        },
+      ],
     }),
-
 
     PrismaModule,
     RedisModule,
@@ -67,15 +67,17 @@ import { HealthController } from 'src/health/db-connect';
 
     EntryAnalysisModule,
 
-    ChatModule
+    ChatModule,
+
+    InsightsModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard
+      useClass: ThrottlerGuard,
     },
-    AppService
+    AppService,
   ],
 })
-export class AppModule { }
+export class AppModule {}
