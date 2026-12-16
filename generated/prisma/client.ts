@@ -74,3 +74,18 @@ export type UserMemoryProfile = Prisma.UserMemoryProfileModel
  * 
  */
 export type UserInsightContext = Prisma.UserInsightContextModel
+/**
+ * Model Insight
+ * 
+ */
+export type Insight = Prisma.InsightModel
+/**
+ * Model InsightEvidence
+ * 
+ */
+export type InsightEvidence = Prisma.InsightEvidenceModel
+/**
+ * Model InsightGenerationRun
+ * 
+ */
+export type InsightGenerationRun = Prisma.InsightGenerationRunModel

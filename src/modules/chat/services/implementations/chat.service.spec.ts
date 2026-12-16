@@ -4,6 +4,7 @@ import { IChatMessageRepository } from 'src/core/repositories/interface/chat-mes
 import { IAITextGenerator } from 'src/infra/ai/interfaces/ai-text-generator.interface';
 import { ConversationSummaryService } from './conversation-summary.service';
 import { ChatService } from './chat.service';
+import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
 
 describe('ChatService', () => {
     it('uses an AI-generated title for a conversation created by its first message', async () => {
@@ -171,10 +172,10 @@ describe('ChatService', () => {
         expect(aiGenerator.generate).toHaveBeenCalledTimes(1);
         expect(aiGenerator.generate).toHaveBeenCalledWith(expect.objectContaining({
             messages: [
-                expect.objectContaining({ role: 'system' }),
-                { role: 'user', content: 'I only have two days left.' },
-                { role: 'assistant', content: 'Try studying in short blocks.' },
-                { role: 'user', content: 'What should I do next?' },
+                expect.objectContaining({ role: AIMessageRole.System }),
+                { role: AIMessageRole.User, content: 'I only have two days left.' },
+                { role: ChatRole.ASSISTANT, content: 'Try studying in short blocks.' },
+                { role: AIMessageRole.User, content: 'What should I do next?' },
             ],
         }));
     });

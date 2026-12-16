@@ -13,6 +13,7 @@ import { SuccessMessagesEnum } from 'src/core/enums/success.enum';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
 import { AppConstants } from 'src/core/common/constants';
 import { Throttle } from '@nestjs/throttler';
+import { ResponseStatus } from 'src/core/enums/response-status.enum';
 
 @Controller('auth')
 export class AuthController {
@@ -116,7 +117,7 @@ export class AuthController {
         await this._authService.logout(req.cookies?.[AppConstants.refreshTokenName]);
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.LogoutSuccess,
             data: null,
         };
@@ -141,8 +142,8 @@ export class AuthController {
         res.cookie(AppConstants.refreshTokenName, tokens.refreshToken, { ...options, maxAge: 7 * 24 * 60 * 60 * 1000 });
 
         return {
-            status: 'success',
-            message: 'Access token refreshed successfully',
+            status: ResponseStatus.Success,
+            message: SuccessMessagesEnum.AccessTokenRefreshSuccess,
             data: null,
         };
     }
@@ -158,7 +159,7 @@ export class AuthController {
         }
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: `${SuccessMessagesEnum.ResetLinkSuccess} to ${email}`,
             data: null
         }
@@ -170,7 +171,7 @@ export class AuthController {
     async changePassword(@Body() { password, token }: ChangePasswordDto): Promise<IResponse> {
         await this._authService.changePassword(password, token);
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.PasswordChangeSuccess,
             data: null
         }

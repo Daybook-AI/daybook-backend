@@ -9,6 +9,79 @@
 * 🟢 You can import this file directly.
 */
 
+export const InsightCategory = {
+  personal_growth: 'personal_growth',
+  self_reflection: 'self_reflection',
+  self_confidence: 'self_confidence',
+  identity: 'identity',
+  life_purpose: 'life_purpose',
+  discipline: 'discipline',
+  habits: 'habits',
+  motivation: 'motivation',
+  family: 'family',
+  friendship: 'friendship',
+  romance: 'romance',
+  marriage: 'marriage',
+  loneliness: 'loneliness',
+  social_connection: 'social_connection',
+  conflict: 'conflict',
+  communication: 'communication',
+  career: 'career',
+  work: 'work',
+  productivity: 'productivity',
+  learning: 'learning',
+  education: 'education',
+  creativity: 'creativity',
+  ambition: 'ambition',
+  financial_stability: 'financial_stability',
+  mental_wellbeing: 'mental_wellbeing',
+  physical_health: 'physical_health',
+  sleep: 'sleep',
+  exercise: 'exercise',
+  stress_management: 'stress_management',
+  self_care: 'self_care',
+  spirituality: 'spirituality',
+  gratitude: 'gratitude',
+  challenges: 'challenges',
+  success: 'success',
+  failure: 'failure',
+  change: 'change',
+  uncertainty: 'uncertainty',
+  decision_making: 'decision_making',
+  memories: 'memories',
+  future_planning: 'future_planning'
+} as const
+
+export type InsightCategory = (typeof InsightCategory)[keyof typeof InsightCategory]
+
+
+export const InsightStatus = {
+  ACTIVE: 'ACTIVE',
+  RESOLVED: 'RESOLVED'
+} as const
+
+export type InsightStatus = (typeof InsightStatus)[keyof typeof InsightStatus]
+
+
+export const GenerationStatus = {
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED',
+  RETRYING: 'RETRYING'
+} as const
+
+export type GenerationStatus = (typeof GenerationStatus)[keyof typeof GenerationStatus]
+
+
+export const InsightRunFailureKind = {
+  RETRYABLE: 'RETRYABLE',
+  PERMANENT: 'PERMANENT'
+} as const
+
+export type InsightRunFailureKind = (typeof InsightRunFailureKind)[keyof typeof InsightRunFailureKind]
+
+
 export const ChatRole = {
   USER: 'USER',
   ASSISTANT: 'ASSISTANT'

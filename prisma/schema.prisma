@@ -8,33 +8,36 @@ datasource db {
 }
 
 model User {
-  id                 Int                 @id @default(autoincrement())
-  username           String              @unique
-  email              String              @unique
-  password           String
-  isEmailVerified    Boolean             @default(false)
-  emailVerifiedAt    DateTime?
-  isActive           Boolean             @default(true)
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  chatConversations  ChatConversation[]
-  journals           Journal[]
-  userMemoryProfile  UserMemoryProfile?
-  userInsightContext UserInsightContext?
+  id                   Int                    @id @default(autoincrement())
+  username             String                 @unique
+  email                String                 @unique
+  password             String
+  isEmailVerified      Boolean                @default(false)
+  emailVerifiedAt      DateTime?
+  isActive             Boolean                @default(true)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  chatConversations    ChatConversation[]
+  journals             Journal[]
+  userMemoryProfile    UserMemoryProfile?
+  userInsightContext   UserInsightContext?
+  insights             Insight[]
+  insightGenerationRuns InsightGenerationRun[]
 }
 
 model Journal {
-  id            Int             @id @default(autoincrement())
-  userId        Int
-  title         String
-  content       Json            @db.Json
-  mood          String?
-  tags          String[]        @default([])
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  isDeleted     Boolean         @default(false)
-  entryAnalyses EntryAnalysis[]
-  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             Int              @id @default(autoincrement())
+  userId         Int
+  title          String
+  content        Json             @db.Json
+  mood           String?
+  tags           String[]         @default([])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  isDeleted      Boolean          @default(false)
+  entryAnalyses  EntryAnalysis[]
+  insightEvidence InsightEvidence[]
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isDeleted, createdAt])
 }
@@ -102,12 +105,160 @@ model UserInsightContext {
   pendingEntries           Int       @default(0)
   totalAnalyzedEntries     Int       @default(0)
   lastGeneratedAt          DateTime?
+  lastAggregatedAt         DateTime?
+  lastSuccessfulGenerationAt DateTime?
+  lastSuccessfulGenerationCheckpoint Int @default(0)
   lastAggregatedVersion    Int       @default(0)
   lastGenerationCheckpoint Int       @default(0)
   updatedAt                DateTime  @updatedAt
   createdAt                DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Insight {
+  id              Int             @id @default(autoincrement())
+  userId          Int
+  generationRunId Int?
+  logicalKey      String?
+  category        InsightCategory
+  title           String
+  content         String
+  status          InsightStatus   @default(ACTIVE)
+  confidence      Float?
+  startCheckpoint Int
+  endCheckpoint   Int?
+  firstObservedAt DateTime        @default(now())
+  lastObservedAt  DateTime        @default(now())
+  periodStart     DateTime?
+  periodEnd       DateTime?
+  resolvedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generationRun InsightGenerationRun? @relation(fields: [generationRunId], references: [id], onDelete: SetNull)
+  evidence InsightEvidence[]
+
+  @@index([userId, status])
+  @@index([userId, category])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([generationRunId])
+  @@index([userId, status, logicalKey])
+}
+
+model InsightEvidence {
+  id        Int @id @default(autoincrement())
+  insightId Int
+  journalId Int
+
+  insight Insight @relation(fields: [insightId], references: [id], onDelete: Cascade)
+  journal Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@unique([insightId, journalId])
+  @@index([journalId])
+  @@index([insightId])
+}
+
+model InsightGenerationRun {
+  id               Int              @id @default(autoincrement())
+  userId           Int
+  triggerReason    String
+  inputCheckpoint  Int
+  outputCheckpoint Int?
+  status           GenerationStatus @default(PENDING)
+  modelUsed        String?
+  idempotencyKey   String?          @unique
+  leaseExpiresAt   DateTime?
+  workerId         String?
+  attemptCount     Int              @default(1)
+  maxAttempts      Int              @default(2)
+  nextRetryAt      DateTime?
+  failureKind      InsightRunFailureKind?
+  contextVersion   Int              @default(0)
+  promptVersion    String?
+  durationMs       Int?
+  createCount      Int              @default(0)
+  updateCount      Int              @default(0)
+  retainCount      Int              @default(0)
+  resolveCount     Int              @default(0)
+  validationErrors Json?
+  promptTokens     Int?
+  completionTokens Int?
+  totalTokens      Int?
+  estimatedCost    Decimal?         @db.Decimal(10, 6)
+  errorMessage     String?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  insights Insight[]
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+}
+
+enum InsightCategory {
+  personal_growth
+  self_reflection
+  self_confidence
+  identity
+  life_purpose
+  discipline
+  habits
+  motivation
+  family
+  friendship
+  romance
+  marriage
+  loneliness
+  social_connection
+  conflict
+  communication
+  career
+  work
+  productivity
+  learning
+  education
+  creativity
+  ambition
+  financial_stability
+  mental_wellbeing
+  physical_health
+  sleep
+  exercise
+  stress_management
+  self_care
+  spirituality
+  gratitude
+  challenges
+  success
+  failure
+  change
+  uncertainty
+  decision_making
+  memories
+  future_planning
+}
+
+enum InsightStatus {
+  ACTIVE
+  RESOLVED
+}
+
+enum GenerationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  RETRYING
+}
+
+enum InsightRunFailureKind {
+  RETRYABLE
+  PERMANENT
 }
 
 enum ChatRole {

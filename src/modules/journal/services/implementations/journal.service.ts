@@ -11,6 +11,7 @@ import { JournalPayloadDto, JournalQueryDto } from 'src/modules/journal/dto/jour
 import { IJournalService } from 'src/modules/journal/services/interfaces/journal-service.interface';
 import { IInsightAggregationService } from 'src/infra/insight-aggregation/insight-aggregation-service.interface';
 import { INSIGHT_AGGREGATION_SERVICE } from 'src/infra/insight-aggregation/tokens';
+import { ResponseStatus } from 'src/core/enums/response-status.enum';
 
 @Injectable()
 export class JournalService implements IJournalService {
@@ -42,7 +43,7 @@ export class JournalService implements IJournalService {
             .catch(error => console.warn(error));
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.JournalCreationSuccess,
             data: {
                 id: journal.id,
@@ -84,7 +85,7 @@ export class JournalService implements IJournalService {
         );
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.JournalFetchSuccess,
             data: journals.map((journal) => ({
                 id: journal.id,
@@ -120,7 +121,7 @@ export class JournalService implements IJournalService {
         }
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.JournalFetchSuccess,
             data: {
                 id: journal.id,
@@ -149,7 +150,7 @@ export class JournalService implements IJournalService {
         await this._insightAggregationService.invalidateJournalContext(userId, id);
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.JournalUpdateSuccess,
             data: journal,
         };
@@ -167,7 +168,7 @@ export class JournalService implements IJournalService {
         await this._insightAggregationService.invalidateJournalContext(userId, id);
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.JournalDeleteSuccess,
             data: journal.id.toString(),
         };

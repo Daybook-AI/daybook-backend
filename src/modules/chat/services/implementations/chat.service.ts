@@ -28,6 +28,8 @@ import { IAIMessage } from 'src/infra/ai/interfaces/ai-completion.types';
 import { CONVERSATION_SUMMARY_SERVICE, ENTRY_ANALYSIS_SERVICE } from 'src/core/tokens/service.token';
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
 import { ANALYSIS_THEMES } from 'src/core/common/analysis-taxonamy';
+import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+import { ResponseStatus } from 'src/core/enums/response-status.enum';
 import { IConversationSummaryService } from 'src/modules/chat/services/interfaces/conversation-summary-service.interface';
 
 
@@ -69,7 +71,7 @@ export class ChatService implements IChatService {
         const conversations = await this._chatConversationRepository.findAllByUserId(userId, 0, 50);
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.ChatConversationsFetchSuccess,
             data: conversations,
         };
@@ -106,7 +108,7 @@ export class ChatService implements IChatService {
         );
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.ChatConversationFetchSuccess,
             data: {
                 conversation,
@@ -146,7 +148,7 @@ export class ChatService implements IChatService {
         const renamedConversation = await this._chatConversationRepository.rename(conversationId, trimmedTitle);
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.ChatConversationRenameSuccess,
             data: renamedConversation,
         };
@@ -176,7 +178,7 @@ export class ChatService implements IChatService {
         await this._chatConversationRepository.delete(conversationId);
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.ChatConversationDeleteSuccess,
             data: { success: true },
         };
@@ -262,11 +264,11 @@ export class ChatService implements IChatService {
         const response = await this._aiTextGenerator.generate({
             messages: [
                 {
-                    role: 'system',
+                    role: AIMessageRole.System,
                     content: prompt,
                 },
                 {
-                    role: 'user',
+                    role: AIMessageRole.User,
                     content: userMessage.content.toString()
                 }
             ],
@@ -332,7 +334,7 @@ export class ChatService implements IChatService {
             response.outputTokens !== undefined;
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.ChatMessageSendSuccess,
             data: {
                 conversation: updatedConversation,
@@ -388,11 +390,11 @@ export class ChatService implements IChatService {
 
         const messages: IAIMessage[] = [
             {
-                role: 'system',
+                role: AIMessageRole.System,
                 content: prompt
             },
             {
-                role: 'user',
+                role: AIMessageRole.User,
                 content: text
             }
         ];

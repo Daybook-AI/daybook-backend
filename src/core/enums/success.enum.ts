@@ -21,4 +21,8 @@ export enum SuccessMessagesEnum {
     ChatConversationRenameSuccess = 'Chat conversation renamed successfully',
     ChatConversationDeleteSuccess = 'Chat conversation deleted successfully',
     ChatMessageSendSuccess = 'Chat message sent successfully',
+
+    EntryAnalysisExisting = 'Existing analysis fetched',
+    EntryAnalysisGenerated = 'Analysis generated successfully',
+    AccessTokenRefreshSuccess = 'Access token refreshed successfully',
 }

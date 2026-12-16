@@ -1,4 +1,4 @@
-import { AggregationResult } from "./insight-aggregation.types";
+import { AggregationResult } from './insight-aggregation.types';
 
 export interface IInsightAggregationService {
     incrementPendingEntries(userId: number): Promise<void>;

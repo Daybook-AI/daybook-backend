@@ -13,6 +13,16 @@ import { ENTRY_ANALYSIS_SYSTEM_PROMPT } from 'src/infra/ai/prompts/entry-analysi
 import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
 import { ANALYSIS_THEMES, EMOTIONAL_TONES } from 'src/core/common/analysis-taxonamy';
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
+import { IInsightAggregationService } from 'src/infra/insight-aggregation/insight-aggregation-service.interface';
+import { INSIGHT_AGGREGATION_SERVICE } from 'src/infra/insight-aggregation/tokens';
+import { IInsightMilestoneService } from 'src/infra/insight-aggregation/insight-milestone.interface';
+import { INSIGHT_MILESTONE_SERVICE } from 'src/infra/insight-aggregation/tokens';
+import { IInsightGenerationService } from 'src/infra/insight-generation/insight-generation.interface';
+import { INSIGHT_GENERATION_SERVICE } from 'src/infra/insight-generation/tokens';
+import { ResponseStatus } from 'src/core/enums/response-status.enum';
+import { SuccessMessagesEnum } from 'src/core/enums/success.enum';
+import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+import { InsightGenerationTriggerReason } from 'src/core/enums/insight.enum';
 
 
 @Injectable()
