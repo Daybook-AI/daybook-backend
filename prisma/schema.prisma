@@ -120,6 +120,7 @@ model Insight {
   id              Int             @id @default(autoincrement())
   userId          Int
   generationRunId Int?
+  logicalKey      String?
   category        InsightCategory
   title           String
   content         String
@@ -143,6 +144,7 @@ model Insight {
   @@index([userId, category])
   @@index([userId, updatedAt(sort: Desc)])
   @@index([generationRunId])
+  @@index([userId, status, logicalKey])
 }
 
 model InsightEvidence {
@@ -169,6 +171,10 @@ model InsightGenerationRun {
   idempotencyKey   String?          @unique
   leaseExpiresAt   DateTime?
   workerId         String?
+  attemptCount     Int              @default(1)
+  maxAttempts      Int              @default(2)
+  nextRetryAt      DateTime?
+  failureKind      InsightRunFailureKind?
   contextVersion   Int              @default(0)
   promptVersion    String?
   durationMs       Int?
@@ -248,6 +254,11 @@ enum GenerationStatus {
   COMPLETED
   FAILED
   RETRYING
+}
+
+enum InsightRunFailureKind {
+  RETRYABLE
+  PERMANENT
 }
 
 enum ChatRole {

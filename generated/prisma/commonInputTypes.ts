@@ -321,6 +321,13 @@ export type EnumGenerationStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumGenerationStatusFilter<$PrismaModel> | $Enums.GenerationStatus
 }
 
+export type EnumInsightRunFailureKindNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.InsightRunFailureKind | Prisma.EnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  in?: $Enums.InsightRunFailureKind[] | Prisma.ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.InsightRunFailureKind[] | Prisma.ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumInsightRunFailureKindNullableFilter<$PrismaModel> | $Enums.InsightRunFailureKind | null
+}
+
 export type JsonNullableFilter<$PrismaModel = never> =
 | Prisma.PatchUndefined<
     Prisma.Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
@@ -364,6 +371,16 @@ export type EnumGenerationStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumGenerationStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumGenerationStatusFilter<$PrismaModel>
+}
+
+export type EnumInsightRunFailureKindNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InsightRunFailureKind | Prisma.EnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  in?: $Enums.InsightRunFailureKind[] | Prisma.ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.InsightRunFailureKind[] | Prisma.ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumInsightRunFailureKindNullableWithAggregatesFilter<$PrismaModel> | $Enums.InsightRunFailureKind | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInsightRunFailureKindNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInsightRunFailureKindNullableFilter<$PrismaModel>
 }
 
 export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
@@ -691,6 +708,13 @@ export type NestedEnumGenerationStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumGenerationStatusFilter<$PrismaModel> | $Enums.GenerationStatus
 }
 
+export type NestedEnumInsightRunFailureKindNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.InsightRunFailureKind | Prisma.EnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  in?: $Enums.InsightRunFailureKind[] | Prisma.ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.InsightRunFailureKind[] | Prisma.ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumInsightRunFailureKindNullableFilter<$PrismaModel> | $Enums.InsightRunFailureKind | null
+}
+
 export type NestedDecimalNullableFilter<$PrismaModel = never> = {
   equals?: runtime.Decimal | runtime.DecimalJsLike | number | string | Prisma.DecimalFieldRefInput<$PrismaModel> | null
   in?: runtime.Decimal[] | runtime.DecimalJsLike[] | number[] | string[] | Prisma.ListDecimalFieldRefInput<$PrismaModel> | null
@@ -710,6 +734,16 @@ export type NestedEnumGenerationStatusWithAggregatesFilter<$PrismaModel = never>
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumGenerationStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumGenerationStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumInsightRunFailureKindNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InsightRunFailureKind | Prisma.EnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  in?: $Enums.InsightRunFailureKind[] | Prisma.ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.InsightRunFailureKind[] | Prisma.ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumInsightRunFailureKindNullableWithAggregatesFilter<$PrismaModel> | $Enums.InsightRunFailureKind | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInsightRunFailureKindNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInsightRunFailureKindNullableFilter<$PrismaModel>
 }
 
 export type NestedJsonNullableFilter<$PrismaModel = never> =

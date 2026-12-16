@@ -410,7 +410,7 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
     }
 
     async recoverExpiredRuns(cutoff: Date): Promise<number> {
-        const result = await this._prisma.insightGenerationRun.updateMany({
+        const expiredResult = await this._prisma.insightGenerationRun.updateMany({
             where: {
                 status: {
                     in: [
@@ -436,7 +436,36 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                 completedAt: new Date(),
             },
         });
+        const retryResult = await this._prisma.$transaction(async (tx) => {
+            const ready = await tx.insightGenerationRun.findMany({
+                where: {
+                    status: GenerationStatus.RETRYING,
+                    nextRetryAt: { lte: new Date() },
+                },
+                select: { id: true },
+            });
+            let count = 0;
+            for (const run of ready) {
+                const updated =
+                    await tx.insightGenerationRun.updateMany({
+                        where: {
+                            id: run.id,
+                            status: GenerationStatus.RETRYING,
+                        },
+                        data: {
+                            status: GenerationStatus.PENDING,
+                            workerId: null,
+                            leaseExpiresAt: null,
+                            nextRetryAt: null,
+                            failureKind: null,
+                            attemptCount: { increment: 1 },
+                        },
+                    });
+                count += updated.count;
+            }
+            return count;
+        });
 
-        return result.count;
+        return expiredResult.count + retryResult;
     }
 }

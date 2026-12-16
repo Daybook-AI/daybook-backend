@@ -1313,6 +1313,7 @@ export const InsightScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   generationRunId: 'generationRunId',
+  logicalKey: 'logicalKey',
   category: 'category',
   title: 'title',
   content: 'content',
@@ -1352,6 +1353,10 @@ export const InsightGenerationRunScalarFieldEnum = {
   idempotencyKey: 'idempotencyKey',
   leaseExpiresAt: 'leaseExpiresAt',
   workerId: 'workerId',
+  attemptCount: 'attemptCount',
+  maxAttempts: 'maxAttempts',
+  nextRetryAt: 'nextRetryAt',
+  failureKind: 'failureKind',
   contextVersion: 'contextVersion',
   promptVersion: 'promptVersion',
   durationMs: 'durationMs',
@@ -1544,6 +1549,20 @@ export type EnumGenerationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'GenerationStatus[]'
  */
 export type ListEnumGenerationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GenerationStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'InsightRunFailureKind'
+ */
+export type EnumInsightRunFailureKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightRunFailureKind'>
+    
+
+
+/**
+ * Reference to a field of type 'InsightRunFailureKind[]'
+ */
+export type ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightRunFailureKind[]'>
     
 
 

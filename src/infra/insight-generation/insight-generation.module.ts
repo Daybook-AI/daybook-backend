@@ -4,12 +4,14 @@ import { InsightContextService } from './insight-context.service';
 import { InsightDecisionProcessor } from './insight-decision-processor';
 import { InsightGenerationService } from './insight-generation.service';
 import { InsightResponseValidator } from './insight-response-validator';
+import { InsightLifecycleService } from './insight-lifecycle.service';
 import { INSIGHT_GENERATION_SERVICE } from './tokens';
 
 @Module({
     imports: [AIModule],
     providers: [
         InsightContextService,
+        InsightLifecycleService,
         InsightResponseValidator,
         InsightDecisionProcessor,
         InsightGenerationService,

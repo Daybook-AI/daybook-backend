@@ -20,7 +20,10 @@ import {
     INSIGHT_PROMPT_VERSION,
 } from './insight-generation.config';
 import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
-import { GenerationStatus } from 'generated/prisma/enums';
+import {
+    GenerationStatus,
+    InsightRunFailureKind,
+} from 'generated/prisma/enums';
 
 @Injectable()
 export class InsightGenerationService
@@ -114,8 +117,6 @@ export class InsightGenerationService
                             responseFormat: { type: 'json_object' },
                         },
                     });
-                    parsedResponse =
-                        this.validator.parseJsonResponse(aiResult.content);
                     recoverableError = null;
                     break;
                 } catch (error: unknown) {
@@ -129,12 +130,14 @@ export class InsightGenerationService
                 }
             }
 
-            if (!aiResult || !parsedResponse) {
+            if (!aiResult) {
                 throw recoverableError ??
                     new ServiceUnavailableException(
                         'AI insight generation failed',
                     );
             }
+            parsedResponse =
+                this.validator.parseJsonResponse(aiResult.content);
 
             const availableJournalIds = [
                 ...new Set([
@@ -163,6 +166,7 @@ export class InsightGenerationService
             await this.processor.processAndComplete(validated.decisions, {
                 runId,
                 userId,
+                workerId,
                 inputCheckpoint: successfulCheckpoint,
                 outputCheckpoint: context.latestAnalysisCheckpoint,
                 contextVersion: context.contextVersion,
@@ -178,16 +182,50 @@ export class InsightGenerationService
                 `Insight generation completed for user ${userId}: ${validated.decisions.length} validated decisions`,
             );
         } catch (error: unknown) {
+            const run = await this.prisma.insightGenerationRun.findUnique({
+                where: { id: runId },
+                select: {
+                    attemptCount: true,
+                    maxAttempts: true,
+                },
+            });
+            const message = this.getSafeErrorMessage(error);
+            const permanent =
+                message === 'INVALID_JSON' ||
+                message === 'INVALID_RESPONSE_SCHEMA';
+            const retryable =
+                !permanent &&
+                (run?.attemptCount ?? 1) <
+                    (run?.maxAttempts ?? 2);
+
             await this.prisma.insightGenerationRun.updateMany({
                 where: {
                     id: runId,
                     userId,
                     status: GenerationStatus.PROCESSING,
+                    workerId,
                 },
                 data: {
-                    status: GenerationStatus.FAILED,
-                    errorMessage: this.getSafeErrorMessage(error),
-                    completedAt: new Date(),
+                    status: retryable
+                        ? GenerationStatus.RETRYING
+                        : GenerationStatus.FAILED,
+                    failureKind: retryable
+                        ? InsightRunFailureKind.RETRYABLE
+                        : InsightRunFailureKind.PERMANENT,
+                    errorMessage: message,
+                    nextRetryAt: retryable
+                        ? new Date(
+                            Date.now() +
+                                1000 *
+                                    Math.pow(
+                                        2,
+                                        run?.attemptCount ?? 1,
+                                    ),
+                        )
+                        : null,
+                    completedAt: retryable
+                        ? null
+                        : new Date(),
                     leaseExpiresAt: null,
                     durationMs: Date.now() - startedAt,
                 },

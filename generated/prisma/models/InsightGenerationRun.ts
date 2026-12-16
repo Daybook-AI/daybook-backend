@@ -31,6 +31,8 @@ export type InsightGenerationRunAvgAggregateOutputType = {
   userId: number | null
   inputCheckpoint: number | null
   outputCheckpoint: number | null
+  attemptCount: number | null
+  maxAttempts: number | null
   contextVersion: number | null
   durationMs: number | null
   createCount: number | null
@@ -48,6 +50,8 @@ export type InsightGenerationRunSumAggregateOutputType = {
   userId: number | null
   inputCheckpoint: number | null
   outputCheckpoint: number | null
+  attemptCount: number | null
+  maxAttempts: number | null
   contextVersion: number | null
   durationMs: number | null
   createCount: number | null
@@ -71,6 +75,10 @@ export type InsightGenerationRunMinAggregateOutputType = {
   idempotencyKey: string | null
   leaseExpiresAt: Date | null
   workerId: string | null
+  attemptCount: number | null
+  maxAttempts: number | null
+  nextRetryAt: Date | null
+  failureKind: $Enums.InsightRunFailureKind | null
   contextVersion: number | null
   promptVersion: string | null
   durationMs: number | null
@@ -100,6 +108,10 @@ export type InsightGenerationRunMaxAggregateOutputType = {
   idempotencyKey: string | null
   leaseExpiresAt: Date | null
   workerId: string | null
+  attemptCount: number | null
+  maxAttempts: number | null
+  nextRetryAt: Date | null
+  failureKind: $Enums.InsightRunFailureKind | null
   contextVersion: number | null
   promptVersion: string | null
   durationMs: number | null
@@ -129,6 +141,10 @@ export type InsightGenerationRunCountAggregateOutputType = {
   idempotencyKey: number
   leaseExpiresAt: number
   workerId: number
+  attemptCount: number
+  maxAttempts: number
+  nextRetryAt: number
+  failureKind: number
   contextVersion: number
   promptVersion: number
   durationMs: number
@@ -155,6 +171,8 @@ export type InsightGenerationRunAvgAggregateInputType = {
   userId?: true
   inputCheckpoint?: true
   outputCheckpoint?: true
+  attemptCount?: true
+  maxAttempts?: true
   contextVersion?: true
   durationMs?: true
   createCount?: true
@@ -172,6 +190,8 @@ export type InsightGenerationRunSumAggregateInputType = {
   userId?: true
   inputCheckpoint?: true
   outputCheckpoint?: true
+  attemptCount?: true
+  maxAttempts?: true
   contextVersion?: true
   durationMs?: true
   createCount?: true
@@ -195,6 +215,10 @@ export type InsightGenerationRunMinAggregateInputType = {
   idempotencyKey?: true
   leaseExpiresAt?: true
   workerId?: true
+  attemptCount?: true
+  maxAttempts?: true
+  nextRetryAt?: true
+  failureKind?: true
   contextVersion?: true
   promptVersion?: true
   durationMs?: true
@@ -224,6 +248,10 @@ export type InsightGenerationRunMaxAggregateInputType = {
   idempotencyKey?: true
   leaseExpiresAt?: true
   workerId?: true
+  attemptCount?: true
+  maxAttempts?: true
+  nextRetryAt?: true
+  failureKind?: true
   contextVersion?: true
   promptVersion?: true
   durationMs?: true
@@ -253,6 +281,10 @@ export type InsightGenerationRunCountAggregateInputType = {
   idempotencyKey?: true
   leaseExpiresAt?: true
   workerId?: true
+  attemptCount?: true
+  maxAttempts?: true
+  nextRetryAt?: true
+  failureKind?: true
   contextVersion?: true
   promptVersion?: true
   durationMs?: true
@@ -370,6 +402,10 @@ export type InsightGenerationRunGroupByOutputType = {
   idempotencyKey: string | null
   leaseExpiresAt: Date | null
   workerId: string | null
+  attemptCount: number
+  maxAttempts: number
+  nextRetryAt: Date | null
+  failureKind: $Enums.InsightRunFailureKind | null
   contextVersion: number
   promptVersion: string | null
   durationMs: number | null
@@ -423,6 +459,10 @@ export type InsightGenerationRunWhereInput = {
   idempotencyKey?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
   workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  attemptCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  maxAttempts?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  nextRetryAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
+  failureKind?: Prisma.EnumInsightRunFailureKindNullableFilter<"InsightGenerationRun"> | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFilter<"InsightGenerationRun"> | number
   promptVersion?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   durationMs?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -455,6 +495,10 @@ export type InsightGenerationRunOrderByWithRelationInput = {
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   workerId?: Prisma.SortOrderInput | Prisma.SortOrder
+  attemptCount?: Prisma.SortOrder
+  maxAttempts?: Prisma.SortOrder
+  nextRetryAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  failureKind?: Prisma.SortOrderInput | Prisma.SortOrder
   contextVersion?: Prisma.SortOrder
   promptVersion?: Prisma.SortOrderInput | Prisma.SortOrder
   durationMs?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -490,6 +534,10 @@ export type InsightGenerationRunWhereUniqueInput = Prisma.AtLeast<{
   modelUsed?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
   workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  attemptCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  maxAttempts?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  nextRetryAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
+  failureKind?: Prisma.EnumInsightRunFailureKindNullableFilter<"InsightGenerationRun"> | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFilter<"InsightGenerationRun"> | number
   promptVersion?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   durationMs?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -522,6 +570,10 @@ export type InsightGenerationRunOrderByWithAggregationInput = {
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   workerId?: Prisma.SortOrderInput | Prisma.SortOrder
+  attemptCount?: Prisma.SortOrder
+  maxAttempts?: Prisma.SortOrder
+  nextRetryAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  failureKind?: Prisma.SortOrderInput | Prisma.SortOrder
   contextVersion?: Prisma.SortOrder
   promptVersion?: Prisma.SortOrderInput | Prisma.SortOrder
   durationMs?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -560,6 +612,10 @@ export type InsightGenerationRunScalarWhereWithAggregatesInput = {
   idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"InsightGenerationRun"> | Date | string | null
   workerId?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
+  attemptCount?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
+  maxAttempts?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
+  nextRetryAt?: Prisma.DateTimeNullableWithAggregatesFilter<"InsightGenerationRun"> | Date | string | null
+  failureKind?: Prisma.EnumInsightRunFailureKindNullableWithAggregatesFilter<"InsightGenerationRun"> | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
   promptVersion?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
   durationMs?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
@@ -588,6 +644,10 @@ export type InsightGenerationRunCreateInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  attemptCount?: number
+  maxAttempts?: number
+  nextRetryAt?: Date | string | null
+  failureKind?: $Enums.InsightRunFailureKind | null
   contextVersion?: number
   promptVersion?: string | null
   durationMs?: number | null
@@ -620,6 +680,10 @@ export type InsightGenerationRunUncheckedCreateInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  attemptCount?: number
+  maxAttempts?: number
+  nextRetryAt?: Date | string | null
+  failureKind?: $Enums.InsightRunFailureKind | null
   contextVersion?: number
   promptVersion?: string | null
   durationMs?: number | null
@@ -649,6 +713,10 @@ export type InsightGenerationRunUpdateInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -681,6 +749,10 @@ export type InsightGenerationRunUncheckedUpdateInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -712,6 +784,10 @@ export type InsightGenerationRunCreateManyInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  attemptCount?: number
+  maxAttempts?: number
+  nextRetryAt?: Date | string | null
+  failureKind?: $Enums.InsightRunFailureKind | null
   contextVersion?: number
   promptVersion?: string | null
   durationMs?: number | null
@@ -740,6 +816,10 @@ export type InsightGenerationRunUpdateManyMutationInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -770,6 +850,10 @@ export type InsightGenerationRunUncheckedUpdateManyInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -815,6 +899,10 @@ export type InsightGenerationRunCountOrderByAggregateInput = {
   idempotencyKey?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   workerId?: Prisma.SortOrder
+  attemptCount?: Prisma.SortOrder
+  maxAttempts?: Prisma.SortOrder
+  nextRetryAt?: Prisma.SortOrder
+  failureKind?: Prisma.SortOrder
   contextVersion?: Prisma.SortOrder
   promptVersion?: Prisma.SortOrder
   durationMs?: Prisma.SortOrder
@@ -839,6 +927,8 @@ export type InsightGenerationRunAvgOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   inputCheckpoint?: Prisma.SortOrder
   outputCheckpoint?: Prisma.SortOrder
+  attemptCount?: Prisma.SortOrder
+  maxAttempts?: Prisma.SortOrder
   contextVersion?: Prisma.SortOrder
   durationMs?: Prisma.SortOrder
   createCount?: Prisma.SortOrder
@@ -862,6 +952,10 @@ export type InsightGenerationRunMaxOrderByAggregateInput = {
   idempotencyKey?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   workerId?: Prisma.SortOrder
+  attemptCount?: Prisma.SortOrder
+  maxAttempts?: Prisma.SortOrder
+  nextRetryAt?: Prisma.SortOrder
+  failureKind?: Prisma.SortOrder
   contextVersion?: Prisma.SortOrder
   promptVersion?: Prisma.SortOrder
   durationMs?: Prisma.SortOrder
@@ -891,6 +985,10 @@ export type InsightGenerationRunMinOrderByAggregateInput = {
   idempotencyKey?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   workerId?: Prisma.SortOrder
+  attemptCount?: Prisma.SortOrder
+  maxAttempts?: Prisma.SortOrder
+  nextRetryAt?: Prisma.SortOrder
+  failureKind?: Prisma.SortOrder
   contextVersion?: Prisma.SortOrder
   promptVersion?: Prisma.SortOrder
   durationMs?: Prisma.SortOrder
@@ -914,6 +1012,8 @@ export type InsightGenerationRunSumOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   inputCheckpoint?: Prisma.SortOrder
   outputCheckpoint?: Prisma.SortOrder
+  attemptCount?: Prisma.SortOrder
+  maxAttempts?: Prisma.SortOrder
   contextVersion?: Prisma.SortOrder
   durationMs?: Prisma.SortOrder
   createCount?: Prisma.SortOrder
@@ -988,6 +1088,10 @@ export type EnumGenerationStatusFieldUpdateOperationsInput = {
   set?: $Enums.GenerationStatus
 }
 
+export type NullableEnumInsightRunFailureKindFieldUpdateOperationsInput = {
+  set?: $Enums.InsightRunFailureKind | null
+}
+
 export type NullableDecimalFieldUpdateOperationsInput = {
   set?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1005,6 +1109,10 @@ export type InsightGenerationRunCreateWithoutUserInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  attemptCount?: number
+  maxAttempts?: number
+  nextRetryAt?: Date | string | null
+  failureKind?: $Enums.InsightRunFailureKind | null
   contextVersion?: number
   promptVersion?: string | null
   durationMs?: number | null
@@ -1035,6 +1143,10 @@ export type InsightGenerationRunUncheckedCreateWithoutUserInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  attemptCount?: number
+  maxAttempts?: number
+  nextRetryAt?: Date | string | null
+  failureKind?: $Enums.InsightRunFailureKind | null
   contextVersion?: number
   promptVersion?: string | null
   durationMs?: number | null
@@ -1095,6 +1207,10 @@ export type InsightGenerationRunScalarWhereInput = {
   idempotencyKey?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
   workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  attemptCount?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  maxAttempts?: Prisma.IntFilter<"InsightGenerationRun"> | number
+  nextRetryAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
+  failureKind?: Prisma.EnumInsightRunFailureKindNullableFilter<"InsightGenerationRun"> | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFilter<"InsightGenerationRun"> | number
   promptVersion?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   durationMs?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -1123,6 +1239,10 @@ export type InsightGenerationRunCreateWithoutInsightsInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  attemptCount?: number
+  maxAttempts?: number
+  nextRetryAt?: Date | string | null
+  failureKind?: $Enums.InsightRunFailureKind | null
   contextVersion?: number
   promptVersion?: string | null
   durationMs?: number | null
@@ -1154,6 +1274,10 @@ export type InsightGenerationRunUncheckedCreateWithoutInsightsInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  attemptCount?: number
+  maxAttempts?: number
+  nextRetryAt?: Date | string | null
+  failureKind?: $Enums.InsightRunFailureKind | null
   contextVersion?: number
   promptVersion?: string | null
   durationMs?: number | null
@@ -1198,6 +1322,10 @@ export type InsightGenerationRunUpdateWithoutInsightsInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1229,6 +1357,10 @@ export type InsightGenerationRunUncheckedUpdateWithoutInsightsInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1258,6 +1390,10 @@ export type InsightGenerationRunCreateManyUserInput = {
   idempotencyKey?: string | null
   leaseExpiresAt?: Date | string | null
   workerId?: string | null
+  attemptCount?: number
+  maxAttempts?: number
+  nextRetryAt?: Date | string | null
+  failureKind?: $Enums.InsightRunFailureKind | null
   contextVersion?: number
   promptVersion?: string | null
   durationMs?: number | null
@@ -1286,6 +1422,10 @@ export type InsightGenerationRunUpdateWithoutUserInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1316,6 +1456,10 @@ export type InsightGenerationRunUncheckedUpdateWithoutUserInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1346,6 +1490,10 @@ export type InsightGenerationRunUncheckedUpdateManyWithoutUserInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptCount?: Prisma.IntFieldUpdateOperationsInput | number
+  maxAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureKind?: Prisma.NullableEnumInsightRunFailureKindFieldUpdateOperationsInput | $Enums.InsightRunFailureKind | null
   contextVersion?: Prisma.IntFieldUpdateOperationsInput | number
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1407,6 +1555,10 @@ export type InsightGenerationRunSelect<ExtArgs extends runtime.Types.Extensions.
   idempotencyKey?: boolean
   leaseExpiresAt?: boolean
   workerId?: boolean
+  attemptCount?: boolean
+  maxAttempts?: boolean
+  nextRetryAt?: boolean
+  failureKind?: boolean
   contextVersion?: boolean
   promptVersion?: boolean
   durationMs?: boolean
@@ -1440,6 +1592,10 @@ export type InsightGenerationRunSelectCreateManyAndReturn<ExtArgs extends runtim
   idempotencyKey?: boolean
   leaseExpiresAt?: boolean
   workerId?: boolean
+  attemptCount?: boolean
+  maxAttempts?: boolean
+  nextRetryAt?: boolean
+  failureKind?: boolean
   contextVersion?: boolean
   promptVersion?: boolean
   durationMs?: boolean
@@ -1471,6 +1627,10 @@ export type InsightGenerationRunSelectUpdateManyAndReturn<ExtArgs extends runtim
   idempotencyKey?: boolean
   leaseExpiresAt?: boolean
   workerId?: boolean
+  attemptCount?: boolean
+  maxAttempts?: boolean
+  nextRetryAt?: boolean
+  failureKind?: boolean
   contextVersion?: boolean
   promptVersion?: boolean
   durationMs?: boolean
@@ -1502,6 +1662,10 @@ export type InsightGenerationRunSelectScalar = {
   idempotencyKey?: boolean
   leaseExpiresAt?: boolean
   workerId?: boolean
+  attemptCount?: boolean
+  maxAttempts?: boolean
+  nextRetryAt?: boolean
+  failureKind?: boolean
   contextVersion?: boolean
   promptVersion?: boolean
   durationMs?: boolean
@@ -1521,7 +1685,7 @@ export type InsightGenerationRunSelectScalar = {
   updatedAt?: boolean
 }
 
-export type InsightGenerationRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "triggerReason" | "inputCheckpoint" | "outputCheckpoint" | "status" | "modelUsed" | "idempotencyKey" | "leaseExpiresAt" | "workerId" | "contextVersion" | "promptVersion" | "durationMs" | "createCount" | "updateCount" | "retainCount" | "resolveCount" | "validationErrors" | "promptTokens" | "completionTokens" | "totalTokens" | "estimatedCost" | "errorMessage" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["insightGenerationRun"]>
+export type InsightGenerationRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "triggerReason" | "inputCheckpoint" | "outputCheckpoint" | "status" | "modelUsed" | "idempotencyKey" | "leaseExpiresAt" | "workerId" | "attemptCount" | "maxAttempts" | "nextRetryAt" | "failureKind" | "contextVersion" | "promptVersion" | "durationMs" | "createCount" | "updateCount" | "retainCount" | "resolveCount" | "validationErrors" | "promptTokens" | "completionTokens" | "totalTokens" | "estimatedCost" | "errorMessage" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["insightGenerationRun"]>
 export type InsightGenerationRunInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   insights?: boolean | Prisma.InsightGenerationRun$insightsArgs<ExtArgs>
@@ -1551,6 +1715,10 @@ export type $InsightGenerationRunPayload<ExtArgs extends runtime.Types.Extension
     idempotencyKey: string | null
     leaseExpiresAt: Date | null
     workerId: string | null
+    attemptCount: number
+    maxAttempts: number
+    nextRetryAt: Date | null
+    failureKind: $Enums.InsightRunFailureKind | null
     contextVersion: number
     promptVersion: string | null
     durationMs: number | null
@@ -2003,6 +2171,10 @@ export interface InsightGenerationRunFieldRefs {
   readonly idempotencyKey: Prisma.FieldRef<"InsightGenerationRun", 'String'>
   readonly leaseExpiresAt: Prisma.FieldRef<"InsightGenerationRun", 'DateTime'>
   readonly workerId: Prisma.FieldRef<"InsightGenerationRun", 'String'>
+  readonly attemptCount: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
+  readonly maxAttempts: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
+  readonly nextRetryAt: Prisma.FieldRef<"InsightGenerationRun", 'DateTime'>
+  readonly failureKind: Prisma.FieldRef<"InsightGenerationRun", 'InsightRunFailureKind'>
   readonly contextVersion: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
   readonly promptVersion: Prisma.FieldRef<"InsightGenerationRun", 'String'>
   readonly durationMs: Prisma.FieldRef<"InsightGenerationRun", 'Int'>

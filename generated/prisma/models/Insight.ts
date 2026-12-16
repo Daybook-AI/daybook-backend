@@ -48,6 +48,7 @@ export type InsightMinAggregateOutputType = {
   id: number | null
   userId: number | null
   generationRunId: number | null
+  logicalKey: string | null
   category: $Enums.InsightCategory | null
   title: string | null
   content: string | null
@@ -68,6 +69,7 @@ export type InsightMaxAggregateOutputType = {
   id: number | null
   userId: number | null
   generationRunId: number | null
+  logicalKey: string | null
   category: $Enums.InsightCategory | null
   title: string | null
   content: string | null
@@ -88,6 +90,7 @@ export type InsightCountAggregateOutputType = {
   id: number
   userId: number
   generationRunId: number
+  logicalKey: number
   category: number
   title: number
   content: number
@@ -128,6 +131,7 @@ export type InsightMinAggregateInputType = {
   id?: true
   userId?: true
   generationRunId?: true
+  logicalKey?: true
   category?: true
   title?: true
   content?: true
@@ -148,6 +152,7 @@ export type InsightMaxAggregateInputType = {
   id?: true
   userId?: true
   generationRunId?: true
+  logicalKey?: true
   category?: true
   title?: true
   content?: true
@@ -168,6 +173,7 @@ export type InsightCountAggregateInputType = {
   id?: true
   userId?: true
   generationRunId?: true
+  logicalKey?: true
   category?: true
   title?: true
   content?: true
@@ -275,6 +281,7 @@ export type InsightGroupByOutputType = {
   id: number
   userId: number
   generationRunId: number | null
+  logicalKey: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -318,6 +325,7 @@ export type InsightWhereInput = {
   id?: Prisma.IntFilter<"Insight"> | number
   userId?: Prisma.IntFilter<"Insight"> | number
   generationRunId?: Prisma.IntNullableFilter<"Insight"> | number | null
+  logicalKey?: Prisma.StringNullableFilter<"Insight"> | string | null
   category?: Prisma.EnumInsightCategoryFilter<"Insight"> | $Enums.InsightCategory
   title?: Prisma.StringFilter<"Insight"> | string
   content?: Prisma.StringFilter<"Insight"> | string
@@ -341,6 +349,7 @@ export type InsightOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   generationRunId?: Prisma.SortOrderInput | Prisma.SortOrder
+  logicalKey?: Prisma.SortOrderInput | Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
@@ -367,6 +376,7 @@ export type InsightWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.InsightWhereInput | Prisma.InsightWhereInput[]
   userId?: Prisma.IntFilter<"Insight"> | number
   generationRunId?: Prisma.IntNullableFilter<"Insight"> | number | null
+  logicalKey?: Prisma.StringNullableFilter<"Insight"> | string | null
   category?: Prisma.EnumInsightCategoryFilter<"Insight"> | $Enums.InsightCategory
   title?: Prisma.StringFilter<"Insight"> | string
   content?: Prisma.StringFilter<"Insight"> | string
@@ -390,6 +400,7 @@ export type InsightOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   generationRunId?: Prisma.SortOrderInput | Prisma.SortOrder
+  logicalKey?: Prisma.SortOrderInput | Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
@@ -418,6 +429,7 @@ export type InsightScalarWhereWithAggregatesInput = {
   id?: Prisma.IntWithAggregatesFilter<"Insight"> | number
   userId?: Prisma.IntWithAggregatesFilter<"Insight"> | number
   generationRunId?: Prisma.IntNullableWithAggregatesFilter<"Insight"> | number | null
+  logicalKey?: Prisma.StringNullableWithAggregatesFilter<"Insight"> | string | null
   category?: Prisma.EnumInsightCategoryWithAggregatesFilter<"Insight"> | $Enums.InsightCategory
   title?: Prisma.StringWithAggregatesFilter<"Insight"> | string
   content?: Prisma.StringWithAggregatesFilter<"Insight"> | string
@@ -435,6 +447,7 @@ export type InsightScalarWhereWithAggregatesInput = {
 }
 
 export type InsightCreateInput = {
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -458,6 +471,7 @@ export type InsightUncheckedCreateInput = {
   id?: number
   userId: number
   generationRunId?: number | null
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -476,6 +490,7 @@ export type InsightUncheckedCreateInput = {
 }
 
 export type InsightUpdateInput = {
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -499,6 +514,7 @@ export type InsightUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   generationRunId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -520,6 +536,7 @@ export type InsightCreateManyInput = {
   id?: number
   userId: number
   generationRunId?: number | null
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -537,6 +554,7 @@ export type InsightCreateManyInput = {
 }
 
 export type InsightUpdateManyMutationInput = {
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -557,6 +575,7 @@ export type InsightUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   generationRunId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -587,6 +606,7 @@ export type InsightCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   generationRunId?: Prisma.SortOrder
+  logicalKey?: Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
@@ -616,6 +636,7 @@ export type InsightMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   generationRunId?: Prisma.SortOrder
+  logicalKey?: Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
@@ -636,6 +657,7 @@ export type InsightMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   generationRunId?: Prisma.SortOrder
+  logicalKey?: Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
@@ -781,6 +803,7 @@ export type InsightUncheckedUpdateManyWithoutGenerationRunNestedInput = {
 }
 
 export type InsightCreateWithoutUserInput = {
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -802,6 +825,7 @@ export type InsightCreateWithoutUserInput = {
 export type InsightUncheckedCreateWithoutUserInput = {
   id?: number
   generationRunId?: number | null
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -852,6 +876,7 @@ export type InsightScalarWhereInput = {
   id?: Prisma.IntFilter<"Insight"> | number
   userId?: Prisma.IntFilter<"Insight"> | number
   generationRunId?: Prisma.IntNullableFilter<"Insight"> | number | null
+  logicalKey?: Prisma.StringNullableFilter<"Insight"> | string | null
   category?: Prisma.EnumInsightCategoryFilter<"Insight"> | $Enums.InsightCategory
   title?: Prisma.StringFilter<"Insight"> | string
   content?: Prisma.StringFilter<"Insight"> | string
@@ -869,6 +894,7 @@ export type InsightScalarWhereInput = {
 }
 
 export type InsightCreateWithoutEvidenceInput = {
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -891,6 +917,7 @@ export type InsightUncheckedCreateWithoutEvidenceInput = {
   id?: number
   userId: number
   generationRunId?: number | null
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -924,6 +951,7 @@ export type InsightUpdateToOneWithWhereWithoutEvidenceInput = {
 }
 
 export type InsightUpdateWithoutEvidenceInput = {
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -946,6 +974,7 @@ export type InsightUncheckedUpdateWithoutEvidenceInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   generationRunId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -963,6 +992,7 @@ export type InsightUncheckedUpdateWithoutEvidenceInput = {
 }
 
 export type InsightCreateWithoutGenerationRunInput = {
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -984,6 +1014,7 @@ export type InsightCreateWithoutGenerationRunInput = {
 export type InsightUncheckedCreateWithoutGenerationRunInput = {
   id?: number
   userId: number
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -1030,6 +1061,7 @@ export type InsightUpdateManyWithWhereWithoutGenerationRunInput = {
 export type InsightCreateManyUserInput = {
   id?: number
   generationRunId?: number | null
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -1047,6 +1079,7 @@ export type InsightCreateManyUserInput = {
 }
 
 export type InsightUpdateWithoutUserInput = {
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1068,6 +1101,7 @@ export type InsightUpdateWithoutUserInput = {
 export type InsightUncheckedUpdateWithoutUserInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   generationRunId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1088,6 +1122,7 @@ export type InsightUncheckedUpdateWithoutUserInput = {
 export type InsightUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   generationRunId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1107,6 +1142,7 @@ export type InsightUncheckedUpdateManyWithoutUserInput = {
 export type InsightCreateManyGenerationRunInput = {
   id?: number
   userId: number
+  logicalKey?: string | null
   category: $Enums.InsightCategory
   title: string
   content: string
@@ -1124,6 +1160,7 @@ export type InsightCreateManyGenerationRunInput = {
 }
 
 export type InsightUpdateWithoutGenerationRunInput = {
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1145,6 +1182,7 @@ export type InsightUpdateWithoutGenerationRunInput = {
 export type InsightUncheckedUpdateWithoutGenerationRunInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.IntFieldUpdateOperationsInput | number
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1165,6 +1203,7 @@ export type InsightUncheckedUpdateWithoutGenerationRunInput = {
 export type InsightUncheckedUpdateManyWithoutGenerationRunInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.IntFieldUpdateOperationsInput | number
+  logicalKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumInsightCategoryFieldUpdateOperationsInput | $Enums.InsightCategory
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1216,6 +1255,7 @@ export type InsightSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   id?: boolean
   userId?: boolean
   generationRunId?: boolean
+  logicalKey?: boolean
   category?: boolean
   title?: boolean
   content?: boolean
@@ -1240,6 +1280,7 @@ export type InsightSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   userId?: boolean
   generationRunId?: boolean
+  logicalKey?: boolean
   category?: boolean
   title?: boolean
   content?: boolean
@@ -1262,6 +1303,7 @@ export type InsightSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   userId?: boolean
   generationRunId?: boolean
+  logicalKey?: boolean
   category?: boolean
   title?: boolean
   content?: boolean
@@ -1284,6 +1326,7 @@ export type InsightSelectScalar = {
   id?: boolean
   userId?: boolean
   generationRunId?: boolean
+  logicalKey?: boolean
   category?: boolean
   title?: boolean
   content?: boolean
@@ -1300,7 +1343,7 @@ export type InsightSelectScalar = {
   updatedAt?: boolean
 }
 
-export type InsightOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "generationRunId" | "category" | "title" | "content" | "status" | "confidence" | "startCheckpoint" | "endCheckpoint" | "firstObservedAt" | "lastObservedAt" | "periodStart" | "periodEnd" | "resolvedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["insight"]>
+export type InsightOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "generationRunId" | "logicalKey" | "category" | "title" | "content" | "status" | "confidence" | "startCheckpoint" | "endCheckpoint" | "firstObservedAt" | "lastObservedAt" | "periodStart" | "periodEnd" | "resolvedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["insight"]>
 export type InsightInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   generationRun?: boolean | Prisma.Insight$generationRunArgs<ExtArgs>
@@ -1327,6 +1370,7 @@ export type $InsightPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     id: number
     userId: number
     generationRunId: number | null
+    logicalKey: string | null
     category: $Enums.InsightCategory
     title: string
     content: string
@@ -1770,6 +1814,7 @@ export interface InsightFieldRefs {
   readonly id: Prisma.FieldRef<"Insight", 'Int'>
   readonly userId: Prisma.FieldRef<"Insight", 'Int'>
   readonly generationRunId: Prisma.FieldRef<"Insight", 'Int'>
+  readonly logicalKey: Prisma.FieldRef<"Insight", 'String'>
   readonly category: Prisma.FieldRef<"Insight", 'InsightCategory'>
   readonly title: Prisma.FieldRef<"Insight", 'String'>
   readonly content: Prisma.FieldRef<"Insight", 'String'>

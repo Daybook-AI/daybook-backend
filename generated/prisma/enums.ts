@@ -74,6 +74,14 @@ export const GenerationStatus = {
 export type GenerationStatus = (typeof GenerationStatus)[keyof typeof GenerationStatus]
 
 
+export const InsightRunFailureKind = {
+  RETRYABLE: 'RETRYABLE',
+  PERMANENT: 'PERMANENT'
+} as const
+
+export type InsightRunFailureKind = (typeof InsightRunFailureKind)[keyof typeof InsightRunFailureKind]
+
+
 export const ChatRole = {
   USER: 'USER',
   ASSISTANT: 'ASSISTANT'
