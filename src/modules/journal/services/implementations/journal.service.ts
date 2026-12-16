@@ -105,7 +105,7 @@ export class JournalService implements IJournalService {
 
         const id = Number(journalId);
         if (!Number.isInteger(id) || id <= 0) {
-            throw new BadRequestException('Invalid journal ID');
+            throw new BadRequestException(ErrorMessagesEnum.InvalidJournalId);
         }
 
         return id;
@@ -116,7 +116,7 @@ export class JournalService implements IJournalService {
         const journal = await this._journalRepository.findOneByJournalId(id, userId);
 
         if (!journal) {
-            throw new NotFoundException('Journal entry not found.');
+            throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
         }
 
         return {
@@ -143,7 +143,7 @@ export class JournalService implements IJournalService {
         });
 
         if (!journal) {
-            throw new NotFoundException('Journal entry not found.');
+            throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
         }
 
         await this._insightAggregationService.invalidateJournalContext(userId, id);
@@ -161,7 +161,7 @@ export class JournalService implements IJournalService {
         const journal = await this._journalRepository.deleteOneByJournalId(userId, id);
 
         if (!journal) {
-            throw new NotFoundException('Journal entry not found.');
+            throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
         }
 
         await this._insightAggregationService.invalidateJournalContext(userId, id);

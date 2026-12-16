@@ -22,7 +22,10 @@ export enum ErrorMessagesEnum {
     InvalidRefreshToken = 'Invalid refresh token payload',
     ExpiredRefreshtoken = 'Invalid or expired refresh token',
 
-    JournalIdRequired = 'Journal ID is required',
+    JournalIdRequired = 'Journal ID is required.',
+    InvalidJournalId = 'Invalid journal ID.',
+    InvalidUserId = 'Invalid user ID.',
+    JournalNotFound = 'Journal entry not found.',
     FailedDbOp = 'Failed to do the requested task',
 
     EmptySearchQuery = 'Search field is empty',

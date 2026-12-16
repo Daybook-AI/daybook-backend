@@ -30,9 +30,13 @@ export class EntryAnalysisService implements IEntryAnalysisService {
     async generateAnalysis(journalId: number, userId: number): Promise<IResponse<IEntryAnalysis>> {
         const startedAt = Date.now();
 
-        if (!Number.isInteger(journalId) || !Number.isInteger(userId)) {
-            throw new BadRequestException(ErrorMessagesEnum.BadRequest);
-        }
+            if (!Number.isInteger(journalId) || journalId <= 0) {
+                throw new BadRequestException(ErrorMessagesEnum.InvalidJournalId);
+            }
+
+            if (!Number.isInteger(userId) || userId <= 0) {
+                throw new BadRequestException(ErrorMessagesEnum.InvalidUserId);
+            }
 
             const getEntryAnalysisResponse = (
                 analysis: EntryAnalysis,
@@ -56,11 +60,11 @@ export class EntryAnalysisService implements IEntryAnalysisService {
                 userId,
             );
 
-            if(!journal) {
-                throw new NotFoundException(ErrorMessagesEnum.FailedDbOp);
+            if (!journal) {
+                throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
             }
 
-        const journalContent = this._extractJournalText(journal.content);
+            const journalContent = this._extractJournalText(journal.content);
 
             const currentHash = createContentHash(journalContent);
 
@@ -69,7 +73,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
                 currentHash,
             );
 
-            if(existingAnalysis) {
+            if (existingAnalysis) {
                 return {
                     status: 'success',
                     message: 'Existing analysis fetched',
@@ -85,7 +89,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
                 };
             }
 
-        const prompt = ENTRY_ANALYSIS_SYSTEM_PROMPT
+            const prompt = ENTRY_ANALYSIS_SYSTEM_PROMPT
                 .replace('{theme_taxonomy}', JSON.stringify(ANALYSIS_THEMES))
                 .replace('{emotional_tone_taxonomy}', JSON.stringify(EMOTIONAL_TONES));
 
@@ -109,14 +113,14 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             let analysisContent: IEntryAnalysisContentApiResponse;
 
             try {
-                analysisContent = JSON.parse(result.content);
+                analysisContent = this._parseAnalysisResponse(result.content);
             } catch {
                 throw new InternalServerErrorException(
                     'Failed to parse AI analysis response',
                 );
             }
 
-        const savedAnalysis = await this._entryAnalysisRepository.create({
+            const savedAnalysis = await this._entryAnalysisRepository.create({
                 journalId: journal.id,
                 contentHash: currentHash,
                 summary: analysisContent.summary,
@@ -153,6 +157,28 @@ export class EntryAnalysisService implements IEntryAnalysisService {
     async getEntryAnalysisByTagsAndUserId(userId: number, tags: string[]): Promise < IEntryAnalysis[] > {
             return await this._entryAnalysisRepository.findMatchingTagsByUserId(userId, tags);
         }
+
+    private _parseAnalysisResponse(rawContent: string): IEntryAnalysisContentApiResponse {
+        const cleaned = rawContent
+            .trim()
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/\s*```$/i, '')
+            .trim();
+
+        try {
+            return JSON.parse(cleaned) as IEntryAnalysisContentApiResponse;
+        } catch {
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            if (firstBrace !== -1 && lastBrace > firstBrace) {
+                return JSON.parse(
+                    cleaned.slice(firstBrace, lastBrace + 1),
+                ) as IEntryAnalysisContentApiResponse;
+            }
+            throw new Error('Invalid JSON');
+        }
+    }
 
     private _extractJournalText(content: JournalContentType | null | undefined): string {
         const visited = new Set<object>();
