@@ -1,6 +1,6 @@
 import { IResponse } from "src/core/common/interface";
 import { IJournalClientResponse } from "src/core/interfaces/journal.interface";
-import { JournalPayloadDto, JournalQueryDto } from "src/modules/journal/dtos/journal.dto";
+import { JournalPayloadDto, JournalQueryDto } from "src/modules/journal/dto/journal.dto";
 
 export interface IJournalService {
     createJournalEntry(userId: number, journalPayload: JournalPayloadDto): Promise<IResponse<IJournalClientResponse>>;

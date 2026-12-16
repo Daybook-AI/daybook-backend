@@ -1,7 +1,7 @@
 import { Prisma } from "generated/prisma/browser";
 import { Journal } from "generated/prisma/client";
 import { ICreateJournalData, IJournalFilters } from "src/core/interfaces/journal.interface";
-import { JournalDocumentDto } from "src/modules/journal/dtos/journal.dto";
+import { JournalDocumentDto } from "src/modules/journal/dto/journal.dto";
 
 export interface IJournalRepository {
     create(data: ICreateJournalData): Promise<Journal>;

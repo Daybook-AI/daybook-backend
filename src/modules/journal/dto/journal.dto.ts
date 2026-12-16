@@ -1,6 +1,7 @@
 import {
     IsArray,
     IsDateString,
+    IsDefined,
     IsIn,
     IsInt,
     IsNotEmpty,
@@ -50,10 +51,12 @@ export class JournalNodeDto {
 }
 
 export class JournalPayloadDto {
-    @IsString()
-    @IsNotEmpty()
+    @IsString({ message: 'Journal title must be a valid text value.' })
+    @IsNotEmpty({ message: 'Journal title is required.' })
     title!: string;
 
+    @IsDefined({ message: 'Journal content is required.' })
+    @IsObject({ message: 'Journal content must be a valid document.' })
     @ValidateNested()
     @Type(() => JournalDocumentDto)
     content!: JournalDocumentDto;

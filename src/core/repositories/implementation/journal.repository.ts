@@ -4,7 +4,7 @@ import { PrismaService } from "src/core/config/prisma/prisma.service";
 import { ErrorMessagesEnum } from "src/core/enums/errors.enum";
 import { ICreateJournalData, IJournalFilters } from "src/core/interfaces/journal.interface";
 import { IJournalRepository } from "src/core/repositories/interface/journal-repo.interface";
-import { JournalDocumentDto } from "src/modules/journal/dtos/journal.dto";
+import { JournalDocumentDto } from "src/modules/journal/dto/journal.dto";
 
 @Injectable()
 export class JournalRepository implements IJournalRepository {
