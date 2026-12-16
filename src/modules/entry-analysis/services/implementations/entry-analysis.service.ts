@@ -15,6 +15,8 @@ import { ANALYSIS_THEMES, EMOTIONAL_TONES } from 'src/core/common/analysis-taxon
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
 import { IInsightAggregationService } from 'src/infra/insight-aggregation/insight-aggregation-service.interface';
 import { INSIGHT_AGGREGATION_SERVICE } from 'src/infra/insight-aggregation/tokens';
+import { IInsightMilestoneService } from 'src/infra/insight-aggregation/insight-milestone.interface';
+import { INSIGHT_MILESTONE_SERVICE } from 'src/infra/insight-aggregation/tokens';
 
 
 @Injectable()
@@ -28,6 +30,8 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         private readonly _entryAnalysisRepository: IEntryAnalysisReposiotry,
         @Inject(INSIGHT_AGGREGATION_SERVICE)
         private readonly _insightAggregationService: IInsightAggregationService,
+        @Inject(INSIGHT_MILESTONE_SERVICE)
+        private readonly _insightMilestoneService: IInsightMilestoneService,
 
     ) { }
 
@@ -126,6 +130,22 @@ export class EntryAnalysisService implements IEntryAnalysisService {
                 console.error(
                     `Insight aggregation failed for user ${userId}`,
                     error.stack,
+                );
+            });
+
+        void this._insightMilestoneService
+            .evaluateEligibility(userId, 'entry_analysis_completed')
+            .then((eligibility) =>
+                this._insightMilestoneService.reserveGeneration(
+                    userId,
+                    eligibility,
+                    'entry_analysis_completed',
+                ),
+            )
+            .catch((error) => {
+                console.error(
+                    `Insight eligibility evaluation failed for user ${userId}`,
+                    error instanceof Error ? error.stack : error,
                 );
             });
             

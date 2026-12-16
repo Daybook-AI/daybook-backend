@@ -1,4 +1,5 @@
 import { UserInsightContext } from 'generated/prisma/client';
+import { InsightGenerationRun } from 'generated/prisma/client';
 
 export interface EntryAnalysisWithJournal {
     id: number;
@@ -40,4 +41,40 @@ export interface IUserInsightContextRepository {
         userId: number,
         data: UpdateAggregationData,
     ): Promise<UserInsightContext>;
+    findLatestCompletedGeneration(
+        userId: number,
+    ): Promise<InsightGenerationRun | null>;
+    findActiveGeneration(
+        userId: number,
+    ): Promise<InsightGenerationRun | null>;
+    getMilestoneMetrics(
+        userId: number,
+        successfulCheckpoint: number,
+    ): Promise<InsightMilestoneMetrics>;
+    reserveGeneration(
+        userId: number,
+        inputCheckpoint: number,
+        triggerReason: string,
+        workerId?: string,
+    ): Promise<InsightGenerationReservation>;
+    recoverExpiredRuns(cutoff: Date): Promise<number>;
+}
+
+export interface InsightMilestoneMetrics {
+    earliestJournalAt: Date | null;
+    elapsedJournalingDays: number;
+    distinctJournalingDays: number;
+    distinctNewJournalingDays: number;
+    latestAnalysisCheckpoint: number;
+    initialAnalysisCount: number;
+    newAnalysisCount: number;
+    initialAnalyses: EntryAnalysisWithJournal[];
+    currentAnalyses: EntryAnalysisWithJournal[];
+    previousAnalyses: EntryAnalysisWithJournal[];
+}
+
+export interface InsightGenerationReservation {
+    reserved: boolean;
+    runId: number | null;
+    reasonCode: 'RESERVED' | 'ALREADY_ACTIVE' | 'NOT_ELIGIBLE';
 }

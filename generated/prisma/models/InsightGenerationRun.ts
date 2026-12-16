@@ -56,6 +56,9 @@ export type InsightGenerationRunMinAggregateOutputType = {
   outputCheckpoint: number | null
   status: $Enums.GenerationStatus | null
   modelUsed: string | null
+  idempotencyKey: string | null
+  leaseExpiresAt: Date | null
+  workerId: string | null
   promptTokens: number | null
   completionTokens: number | null
   totalTokens: number | null
@@ -75,6 +78,9 @@ export type InsightGenerationRunMaxAggregateOutputType = {
   outputCheckpoint: number | null
   status: $Enums.GenerationStatus | null
   modelUsed: string | null
+  idempotencyKey: string | null
+  leaseExpiresAt: Date | null
+  workerId: string | null
   promptTokens: number | null
   completionTokens: number | null
   totalTokens: number | null
@@ -94,6 +100,9 @@ export type InsightGenerationRunCountAggregateOutputType = {
   outputCheckpoint: number
   status: number
   modelUsed: number
+  idempotencyKey: number
+  leaseExpiresAt: number
+  workerId: number
   promptTokens: number
   completionTokens: number
   totalTokens: number
@@ -137,6 +146,9 @@ export type InsightGenerationRunMinAggregateInputType = {
   outputCheckpoint?: true
   status?: true
   modelUsed?: true
+  idempotencyKey?: true
+  leaseExpiresAt?: true
+  workerId?: true
   promptTokens?: true
   completionTokens?: true
   totalTokens?: true
@@ -156,6 +168,9 @@ export type InsightGenerationRunMaxAggregateInputType = {
   outputCheckpoint?: true
   status?: true
   modelUsed?: true
+  idempotencyKey?: true
+  leaseExpiresAt?: true
+  workerId?: true
   promptTokens?: true
   completionTokens?: true
   totalTokens?: true
@@ -175,6 +190,9 @@ export type InsightGenerationRunCountAggregateInputType = {
   outputCheckpoint?: true
   status?: true
   modelUsed?: true
+  idempotencyKey?: true
+  leaseExpiresAt?: true
+  workerId?: true
   promptTokens?: true
   completionTokens?: true
   totalTokens?: true
@@ -280,7 +298,10 @@ export type InsightGenerationRunGroupByOutputType = {
   inputCheckpoint: number
   outputCheckpoint: number | null
   status: $Enums.GenerationStatus
-  modelUsed: string
+  modelUsed: string | null
+  idempotencyKey: string | null
+  leaseExpiresAt: Date | null
+  workerId: string | null
   promptTokens: number | null
   completionTokens: number | null
   totalTokens: number | null
@@ -322,7 +343,10 @@ export type InsightGenerationRunWhereInput = {
   inputCheckpoint?: Prisma.IntFilter<"InsightGenerationRun"> | number
   outputCheckpoint?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   status?: Prisma.EnumGenerationStatusFilter<"InsightGenerationRun"> | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFilter<"InsightGenerationRun"> | string
+  modelUsed?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  idempotencyKey?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
+  workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   promptTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   completionTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   totalTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -333,6 +357,7 @@ export type InsightGenerationRunWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"InsightGenerationRun"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"InsightGenerationRun"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  insights?: Prisma.InsightListRelationFilter
 }
 
 export type InsightGenerationRunOrderByWithRelationInput = {
@@ -342,7 +367,10 @@ export type InsightGenerationRunOrderByWithRelationInput = {
   inputCheckpoint?: Prisma.SortOrder
   outputCheckpoint?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
-  modelUsed?: Prisma.SortOrder
+  modelUsed?: Prisma.SortOrderInput | Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  workerId?: Prisma.SortOrderInput | Prisma.SortOrder
   promptTokens?: Prisma.SortOrderInput | Prisma.SortOrder
   completionTokens?: Prisma.SortOrderInput | Prisma.SortOrder
   totalTokens?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -353,10 +381,12 @@ export type InsightGenerationRunOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  insights?: Prisma.InsightOrderByRelationAggregateInput
 }
 
 export type InsightGenerationRunWhereUniqueInput = Prisma.AtLeast<{
   id?: number
+  idempotencyKey?: string
   AND?: Prisma.InsightGenerationRunWhereInput | Prisma.InsightGenerationRunWhereInput[]
   OR?: Prisma.InsightGenerationRunWhereInput[]
   NOT?: Prisma.InsightGenerationRunWhereInput | Prisma.InsightGenerationRunWhereInput[]
@@ -365,7 +395,9 @@ export type InsightGenerationRunWhereUniqueInput = Prisma.AtLeast<{
   inputCheckpoint?: Prisma.IntFilter<"InsightGenerationRun"> | number
   outputCheckpoint?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   status?: Prisma.EnumGenerationStatusFilter<"InsightGenerationRun"> | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFilter<"InsightGenerationRun"> | string
+  modelUsed?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
+  workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   promptTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   completionTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   totalTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -376,7 +408,8 @@ export type InsightGenerationRunWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"InsightGenerationRun"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"InsightGenerationRun"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-}, "id">
+  insights?: Prisma.InsightListRelationFilter
+}, "id" | "idempotencyKey">
 
 export type InsightGenerationRunOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -385,7 +418,10 @@ export type InsightGenerationRunOrderByWithAggregationInput = {
   inputCheckpoint?: Prisma.SortOrder
   outputCheckpoint?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
-  modelUsed?: Prisma.SortOrder
+  modelUsed?: Prisma.SortOrderInput | Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  workerId?: Prisma.SortOrderInput | Prisma.SortOrder
   promptTokens?: Prisma.SortOrderInput | Prisma.SortOrder
   completionTokens?: Prisma.SortOrderInput | Prisma.SortOrder
   totalTokens?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -412,7 +448,10 @@ export type InsightGenerationRunScalarWhereWithAggregatesInput = {
   inputCheckpoint?: Prisma.IntWithAggregatesFilter<"InsightGenerationRun"> | number
   outputCheckpoint?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
   status?: Prisma.EnumGenerationStatusWithAggregatesFilter<"InsightGenerationRun"> | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringWithAggregatesFilter<"InsightGenerationRun"> | string
+  modelUsed?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
+  idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
+  leaseExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"InsightGenerationRun"> | Date | string | null
+  workerId?: Prisma.StringNullableWithAggregatesFilter<"InsightGenerationRun"> | string | null
   promptTokens?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
   completionTokens?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
   totalTokens?: Prisma.IntNullableWithAggregatesFilter<"InsightGenerationRun"> | number | null
@@ -429,7 +468,10 @@ export type InsightGenerationRunCreateInput = {
   inputCheckpoint: number
   outputCheckpoint?: number | null
   status?: $Enums.GenerationStatus
-  modelUsed: string
+  modelUsed?: string | null
+  idempotencyKey?: string | null
+  leaseExpiresAt?: Date | string | null
+  workerId?: string | null
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -440,6 +482,7 @@ export type InsightGenerationRunCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutInsightGenerationRunsInput
+  insights?: Prisma.InsightCreateNestedManyWithoutGenerationRunInput
 }
 
 export type InsightGenerationRunUncheckedCreateInput = {
@@ -449,7 +492,10 @@ export type InsightGenerationRunUncheckedCreateInput = {
   inputCheckpoint: number
   outputCheckpoint?: number | null
   status?: $Enums.GenerationStatus
-  modelUsed: string
+  modelUsed?: string | null
+  idempotencyKey?: string | null
+  leaseExpiresAt?: Date | string | null
+  workerId?: string | null
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -459,6 +505,7 @@ export type InsightGenerationRunUncheckedCreateInput = {
   completedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  insights?: Prisma.InsightUncheckedCreateNestedManyWithoutGenerationRunInput
 }
 
 export type InsightGenerationRunUpdateInput = {
@@ -466,7 +513,10 @@ export type InsightGenerationRunUpdateInput = {
   inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFieldUpdateOperationsInput | string
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -477,6 +527,7 @@ export type InsightGenerationRunUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutInsightGenerationRunsNestedInput
+  insights?: Prisma.InsightUpdateManyWithoutGenerationRunNestedInput
 }
 
 export type InsightGenerationRunUncheckedUpdateInput = {
@@ -486,7 +537,10 @@ export type InsightGenerationRunUncheckedUpdateInput = {
   inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFieldUpdateOperationsInput | string
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -496,6 +550,7 @@ export type InsightGenerationRunUncheckedUpdateInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  insights?: Prisma.InsightUncheckedUpdateManyWithoutGenerationRunNestedInput
 }
 
 export type InsightGenerationRunCreateManyInput = {
@@ -505,7 +560,10 @@ export type InsightGenerationRunCreateManyInput = {
   inputCheckpoint: number
   outputCheckpoint?: number | null
   status?: $Enums.GenerationStatus
-  modelUsed: string
+  modelUsed?: string | null
+  idempotencyKey?: string | null
+  leaseExpiresAt?: Date | string | null
+  workerId?: string | null
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -522,7 +580,10 @@ export type InsightGenerationRunUpdateManyMutationInput = {
   inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFieldUpdateOperationsInput | string
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -541,7 +602,10 @@ export type InsightGenerationRunUncheckedUpdateManyInput = {
   inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFieldUpdateOperationsInput | string
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -563,6 +627,11 @@ export type InsightGenerationRunOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type InsightGenerationRunNullableScalarRelationFilter = {
+  is?: Prisma.InsightGenerationRunWhereInput | null
+  isNot?: Prisma.InsightGenerationRunWhereInput | null
+}
+
 export type InsightGenerationRunCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
@@ -571,6 +640,9 @@ export type InsightGenerationRunCountOrderByAggregateInput = {
   outputCheckpoint?: Prisma.SortOrder
   status?: Prisma.SortOrder
   modelUsed?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrder
+  workerId?: Prisma.SortOrder
   promptTokens?: Prisma.SortOrder
   completionTokens?: Prisma.SortOrder
   totalTokens?: Prisma.SortOrder
@@ -601,6 +673,9 @@ export type InsightGenerationRunMaxOrderByAggregateInput = {
   outputCheckpoint?: Prisma.SortOrder
   status?: Prisma.SortOrder
   modelUsed?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrder
+  workerId?: Prisma.SortOrder
   promptTokens?: Prisma.SortOrder
   completionTokens?: Prisma.SortOrder
   totalTokens?: Prisma.SortOrder
@@ -620,6 +695,9 @@ export type InsightGenerationRunMinOrderByAggregateInput = {
   outputCheckpoint?: Prisma.SortOrder
   status?: Prisma.SortOrder
   modelUsed?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrder
+  workerId?: Prisma.SortOrder
   promptTokens?: Prisma.SortOrder
   completionTokens?: Prisma.SortOrder
   totalTokens?: Prisma.SortOrder
@@ -684,6 +762,22 @@ export type InsightGenerationRunUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.InsightGenerationRunScalarWhereInput | Prisma.InsightGenerationRunScalarWhereInput[]
 }
 
+export type InsightGenerationRunCreateNestedOneWithoutInsightsInput = {
+  create?: Prisma.XOR<Prisma.InsightGenerationRunCreateWithoutInsightsInput, Prisma.InsightGenerationRunUncheckedCreateWithoutInsightsInput>
+  connectOrCreate?: Prisma.InsightGenerationRunCreateOrConnectWithoutInsightsInput
+  connect?: Prisma.InsightGenerationRunWhereUniqueInput
+}
+
+export type InsightGenerationRunUpdateOneWithoutInsightsNestedInput = {
+  create?: Prisma.XOR<Prisma.InsightGenerationRunCreateWithoutInsightsInput, Prisma.InsightGenerationRunUncheckedCreateWithoutInsightsInput>
+  connectOrCreate?: Prisma.InsightGenerationRunCreateOrConnectWithoutInsightsInput
+  upsert?: Prisma.InsightGenerationRunUpsertWithoutInsightsInput
+  disconnect?: Prisma.InsightGenerationRunWhereInput | boolean
+  delete?: Prisma.InsightGenerationRunWhereInput | boolean
+  connect?: Prisma.InsightGenerationRunWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.InsightGenerationRunUpdateToOneWithWhereWithoutInsightsInput, Prisma.InsightGenerationRunUpdateWithoutInsightsInput>, Prisma.InsightGenerationRunUncheckedUpdateWithoutInsightsInput>
+}
+
 export type EnumGenerationStatusFieldUpdateOperationsInput = {
   set?: $Enums.GenerationStatus
 }
@@ -701,7 +795,10 @@ export type InsightGenerationRunCreateWithoutUserInput = {
   inputCheckpoint: number
   outputCheckpoint?: number | null
   status?: $Enums.GenerationStatus
-  modelUsed: string
+  modelUsed?: string | null
+  idempotencyKey?: string | null
+  leaseExpiresAt?: Date | string | null
+  workerId?: string | null
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -711,6 +808,7 @@ export type InsightGenerationRunCreateWithoutUserInput = {
   completedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  insights?: Prisma.InsightCreateNestedManyWithoutGenerationRunInput
 }
 
 export type InsightGenerationRunUncheckedCreateWithoutUserInput = {
@@ -719,7 +817,10 @@ export type InsightGenerationRunUncheckedCreateWithoutUserInput = {
   inputCheckpoint: number
   outputCheckpoint?: number | null
   status?: $Enums.GenerationStatus
-  modelUsed: string
+  modelUsed?: string | null
+  idempotencyKey?: string | null
+  leaseExpiresAt?: Date | string | null
+  workerId?: string | null
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -729,6 +830,7 @@ export type InsightGenerationRunUncheckedCreateWithoutUserInput = {
   completedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  insights?: Prisma.InsightUncheckedCreateNestedManyWithoutGenerationRunInput
 }
 
 export type InsightGenerationRunCreateOrConnectWithoutUserInput = {
@@ -767,7 +869,10 @@ export type InsightGenerationRunScalarWhereInput = {
   inputCheckpoint?: Prisma.IntFilter<"InsightGenerationRun"> | number
   outputCheckpoint?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   status?: Prisma.EnumGenerationStatusFilter<"InsightGenerationRun"> | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFilter<"InsightGenerationRun"> | string
+  modelUsed?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  idempotencyKey?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
+  leaseExpiresAt?: Prisma.DateTimeNullableFilter<"InsightGenerationRun"> | Date | string | null
+  workerId?: Prisma.StringNullableFilter<"InsightGenerationRun"> | string | null
   promptTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   completionTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
   totalTokens?: Prisma.IntNullableFilter<"InsightGenerationRun"> | number | null
@@ -779,13 +884,118 @@ export type InsightGenerationRunScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"InsightGenerationRun"> | Date | string
 }
 
+export type InsightGenerationRunCreateWithoutInsightsInput = {
+  triggerReason: string
+  inputCheckpoint: number
+  outputCheckpoint?: number | null
+  status?: $Enums.GenerationStatus
+  modelUsed?: string | null
+  idempotencyKey?: string | null
+  leaseExpiresAt?: Date | string | null
+  workerId?: string | null
+  promptTokens?: number | null
+  completionTokens?: number | null
+  totalTokens?: number | null
+  estimatedCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  errorMessage?: string | null
+  startedAt?: Date | string | null
+  completedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutInsightGenerationRunsInput
+}
+
+export type InsightGenerationRunUncheckedCreateWithoutInsightsInput = {
+  id?: number
+  userId: number
+  triggerReason: string
+  inputCheckpoint: number
+  outputCheckpoint?: number | null
+  status?: $Enums.GenerationStatus
+  modelUsed?: string | null
+  idempotencyKey?: string | null
+  leaseExpiresAt?: Date | string | null
+  workerId?: string | null
+  promptTokens?: number | null
+  completionTokens?: number | null
+  totalTokens?: number | null
+  estimatedCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  errorMessage?: string | null
+  startedAt?: Date | string | null
+  completedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type InsightGenerationRunCreateOrConnectWithoutInsightsInput = {
+  where: Prisma.InsightGenerationRunWhereUniqueInput
+  create: Prisma.XOR<Prisma.InsightGenerationRunCreateWithoutInsightsInput, Prisma.InsightGenerationRunUncheckedCreateWithoutInsightsInput>
+}
+
+export type InsightGenerationRunUpsertWithoutInsightsInput = {
+  update: Prisma.XOR<Prisma.InsightGenerationRunUpdateWithoutInsightsInput, Prisma.InsightGenerationRunUncheckedUpdateWithoutInsightsInput>
+  create: Prisma.XOR<Prisma.InsightGenerationRunCreateWithoutInsightsInput, Prisma.InsightGenerationRunUncheckedCreateWithoutInsightsInput>
+  where?: Prisma.InsightGenerationRunWhereInput
+}
+
+export type InsightGenerationRunUpdateToOneWithWhereWithoutInsightsInput = {
+  where?: Prisma.InsightGenerationRunWhereInput
+  data: Prisma.XOR<Prisma.InsightGenerationRunUpdateWithoutInsightsInput, Prisma.InsightGenerationRunUncheckedUpdateWithoutInsightsInput>
+}
+
+export type InsightGenerationRunUpdateWithoutInsightsInput = {
+  triggerReason?: Prisma.StringFieldUpdateOperationsInput | string
+  inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
+  outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  estimatedCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutInsightGenerationRunsNestedInput
+}
+
+export type InsightGenerationRunUncheckedUpdateWithoutInsightsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  triggerReason?: Prisma.StringFieldUpdateOperationsInput | string
+  inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
+  outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  estimatedCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type InsightGenerationRunCreateManyUserInput = {
   id?: number
   triggerReason: string
   inputCheckpoint: number
   outputCheckpoint?: number | null
   status?: $Enums.GenerationStatus
-  modelUsed: string
+  modelUsed?: string | null
+  idempotencyKey?: string | null
+  leaseExpiresAt?: Date | string | null
+  workerId?: string | null
   promptTokens?: number | null
   completionTokens?: number | null
   totalTokens?: number | null
@@ -802,7 +1012,10 @@ export type InsightGenerationRunUpdateWithoutUserInput = {
   inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFieldUpdateOperationsInput | string
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -812,6 +1025,7 @@ export type InsightGenerationRunUpdateWithoutUserInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  insights?: Prisma.InsightUpdateManyWithoutGenerationRunNestedInput
 }
 
 export type InsightGenerationRunUncheckedUpdateWithoutUserInput = {
@@ -820,7 +1034,10 @@ export type InsightGenerationRunUncheckedUpdateWithoutUserInput = {
   inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFieldUpdateOperationsInput | string
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -830,6 +1047,7 @@ export type InsightGenerationRunUncheckedUpdateWithoutUserInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  insights?: Prisma.InsightUncheckedUpdateManyWithoutGenerationRunNestedInput
 }
 
 export type InsightGenerationRunUncheckedUpdateManyWithoutUserInput = {
@@ -838,7 +1056,10 @@ export type InsightGenerationRunUncheckedUpdateManyWithoutUserInput = {
   inputCheckpoint?: Prisma.IntFieldUpdateOperationsInput | number
   outputCheckpoint?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumGenerationStatusFieldUpdateOperationsInput | $Enums.GenerationStatus
-  modelUsed?: Prisma.StringFieldUpdateOperationsInput | string
+  modelUsed?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   promptTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   completionTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   totalTokens?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -850,6 +1071,35 @@ export type InsightGenerationRunUncheckedUpdateManyWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type InsightGenerationRunCountOutputType
+ */
+
+export type InsightGenerationRunCountOutputType = {
+  insights: number
+}
+
+export type InsightGenerationRunCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  insights?: boolean | InsightGenerationRunCountOutputTypeCountInsightsArgs
+}
+
+/**
+ * InsightGenerationRunCountOutputType without action
+ */
+export type InsightGenerationRunCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InsightGenerationRunCountOutputType
+   */
+  select?: Prisma.InsightGenerationRunCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * InsightGenerationRunCountOutputType without action
+ */
+export type InsightGenerationRunCountOutputTypeCountInsightsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.InsightWhereInput
+}
 
 
 export type InsightGenerationRunSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -860,6 +1110,9 @@ export type InsightGenerationRunSelect<ExtArgs extends runtime.Types.Extensions.
   outputCheckpoint?: boolean
   status?: boolean
   modelUsed?: boolean
+  idempotencyKey?: boolean
+  leaseExpiresAt?: boolean
+  workerId?: boolean
   promptTokens?: boolean
   completionTokens?: boolean
   totalTokens?: boolean
@@ -870,6 +1123,8 @@ export type InsightGenerationRunSelect<ExtArgs extends runtime.Types.Extensions.
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  insights?: boolean | Prisma.InsightGenerationRun$insightsArgs<ExtArgs>
+  _count?: boolean | Prisma.InsightGenerationRunCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["insightGenerationRun"]>
 
 export type InsightGenerationRunSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -880,6 +1135,9 @@ export type InsightGenerationRunSelectCreateManyAndReturn<ExtArgs extends runtim
   outputCheckpoint?: boolean
   status?: boolean
   modelUsed?: boolean
+  idempotencyKey?: boolean
+  leaseExpiresAt?: boolean
+  workerId?: boolean
   promptTokens?: boolean
   completionTokens?: boolean
   totalTokens?: boolean
@@ -900,6 +1158,9 @@ export type InsightGenerationRunSelectUpdateManyAndReturn<ExtArgs extends runtim
   outputCheckpoint?: boolean
   status?: boolean
   modelUsed?: boolean
+  idempotencyKey?: boolean
+  leaseExpiresAt?: boolean
+  workerId?: boolean
   promptTokens?: boolean
   completionTokens?: boolean
   totalTokens?: boolean
@@ -920,6 +1181,9 @@ export type InsightGenerationRunSelectScalar = {
   outputCheckpoint?: boolean
   status?: boolean
   modelUsed?: boolean
+  idempotencyKey?: boolean
+  leaseExpiresAt?: boolean
+  workerId?: boolean
   promptTokens?: boolean
   completionTokens?: boolean
   totalTokens?: boolean
@@ -931,9 +1195,11 @@ export type InsightGenerationRunSelectScalar = {
   updatedAt?: boolean
 }
 
-export type InsightGenerationRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "triggerReason" | "inputCheckpoint" | "outputCheckpoint" | "status" | "modelUsed" | "promptTokens" | "completionTokens" | "totalTokens" | "estimatedCost" | "errorMessage" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["insightGenerationRun"]>
+export type InsightGenerationRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "triggerReason" | "inputCheckpoint" | "outputCheckpoint" | "status" | "modelUsed" | "idempotencyKey" | "leaseExpiresAt" | "workerId" | "promptTokens" | "completionTokens" | "totalTokens" | "estimatedCost" | "errorMessage" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["insightGenerationRun"]>
 export type InsightGenerationRunInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  insights?: boolean | Prisma.InsightGenerationRun$insightsArgs<ExtArgs>
+  _count?: boolean | Prisma.InsightGenerationRunCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type InsightGenerationRunIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -946,6 +1212,7 @@ export type $InsightGenerationRunPayload<ExtArgs extends runtime.Types.Extension
   name: "InsightGenerationRun"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    insights: Prisma.$InsightPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -954,7 +1221,10 @@ export type $InsightGenerationRunPayload<ExtArgs extends runtime.Types.Extension
     inputCheckpoint: number
     outputCheckpoint: number | null
     status: $Enums.GenerationStatus
-    modelUsed: string
+    modelUsed: string | null
+    idempotencyKey: string | null
+    leaseExpiresAt: Date | null
+    workerId: string | null
     promptTokens: number | null
     completionTokens: number | null
     totalTokens: number | null
@@ -1359,6 +1629,7 @@ readonly fields: InsightGenerationRunFieldRefs;
 export interface Prisma__InsightGenerationRunClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  insights<T extends Prisma.InsightGenerationRun$insightsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.InsightGenerationRun$insightsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InsightPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1395,6 +1666,9 @@ export interface InsightGenerationRunFieldRefs {
   readonly outputCheckpoint: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
   readonly status: Prisma.FieldRef<"InsightGenerationRun", 'GenerationStatus'>
   readonly modelUsed: Prisma.FieldRef<"InsightGenerationRun", 'String'>
+  readonly idempotencyKey: Prisma.FieldRef<"InsightGenerationRun", 'String'>
+  readonly leaseExpiresAt: Prisma.FieldRef<"InsightGenerationRun", 'DateTime'>
+  readonly workerId: Prisma.FieldRef<"InsightGenerationRun", 'String'>
   readonly promptTokens: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
   readonly completionTokens: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
   readonly totalTokens: Prisma.FieldRef<"InsightGenerationRun", 'Int'>
@@ -1802,6 +2076,30 @@ export type InsightGenerationRunDeleteManyArgs<ExtArgs extends runtime.Types.Ext
    * Limit how many InsightGenerationRuns to delete.
    */
   limit?: number
+}
+
+/**
+ * InsightGenerationRun.insights
+ */
+export type InsightGenerationRun$insightsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Insight
+   */
+  select?: Prisma.InsightSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Insight
+   */
+  omit?: Prisma.InsightOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InsightInclude<ExtArgs> | null
+  where?: Prisma.InsightWhereInput
+  orderBy?: Prisma.InsightOrderByWithRelationInput | Prisma.InsightOrderByWithRelationInput[]
+  cursor?: Prisma.InsightWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.InsightScalarFieldEnum | Prisma.InsightScalarFieldEnum[]
 }
 
 /**

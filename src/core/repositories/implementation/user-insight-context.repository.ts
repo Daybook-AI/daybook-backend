@@ -6,6 +6,11 @@ import {
 } from '../interface/user-insight-context-repo.interface';
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
 import { UserInsightContext } from 'generated/prisma/client';
+import { InsightGenerationRun } from 'generated/prisma/client';
+import {
+    InsightGenerationReservation,
+    InsightMilestoneMetrics,
+} from '../interface/user-insight-context-repo.interface';
 
 @Injectable()
 export class UserInsightContextRepository implements IUserInsightContextRepository {
@@ -170,8 +175,241 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                     0,
                     (context?.pendingEntries ?? 0) - data.processedEntries,
                 ),
-                lastGeneratedAt: data.generatedAt,
+                lastAggregatedAt: data.generatedAt,
             },
         });
+    }
+
+    async findLatestCompletedGeneration(
+        userId: number,
+    ): Promise<InsightGenerationRun | null> {
+        return this._prisma.insightGenerationRun.findFirst({
+            where: { userId, status: 'COMPLETED' },
+            orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
+        });
+    }
+
+    async findActiveGeneration(
+        userId: number,
+    ): Promise<InsightGenerationRun | null> {
+        return this._prisma.insightGenerationRun.findFirst({
+            where: {
+                userId,
+                status: { in: ['PENDING', 'PROCESSING', 'RETRYING'] },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+    }
+
+    async getMilestoneMetrics(
+        userId: number,
+        successfulCheckpoint: number,
+    ): Promise<InsightMilestoneMetrics> {
+        const now = new Date();
+        const currentPeriodStart = new Date(now);
+        currentPeriodStart.setUTCDate(
+            currentPeriodStart.getUTCDate() - 30,
+        );
+        const previousPeriodStart = new Date(now);
+        previousPeriodStart.setUTCDate(
+            previousPeriodStart.getUTCDate() - 60,
+        );
+
+        const [earliestJournal, journals, initialAnalyses, newAnalyses, recentAnalyses] =
+            await Promise.all([
+                this._prisma.journal.findFirst({
+                    where: { userId, isDeleted: false },
+                    orderBy: { createdAt: 'asc' },
+                    select: { createdAt: true },
+                }),
+                this._prisma.journal.findMany({
+                    where: { userId, isDeleted: false },
+                    select: { createdAt: true },
+                }),
+                this._prisma.entryAnalysis.findMany({
+                    where: {
+                        journal: { userId, isDeleted: false },
+                    },
+                    select: {
+                        id: true,
+                        journalId: true,
+                        themes: true,
+                        emotionalTone: true,
+                        suggestedActions: true,
+                        journal: { select: { id: true, createdAt: true } },
+                    },
+                    orderBy: { id: 'asc' },
+                }),
+                this._prisma.entryAnalysis.findMany({
+                    where: {
+                        id: { gt: successfulCheckpoint },
+                        journal: { userId, isDeleted: false },
+                    },
+                    select: {
+                        id: true,
+                        journalId: true,
+                        themes: true,
+                        emotionalTone: true,
+                        suggestedActions: true,
+                        journal: { select: { id: true, createdAt: true } },
+                    },
+                    orderBy: { id: 'asc' },
+                }),
+                this._prisma.entryAnalysis.findMany({
+                    where: {
+                        journal: {
+                            userId,
+                            isDeleted: false,
+                            createdAt: {
+                                gte: previousPeriodStart,
+                                lte: now,
+                            },
+                        },
+                    },
+                    select: {
+                        id: true,
+                        journalId: true,
+                        themes: true,
+                        emotionalTone: true,
+                        suggestedActions: true,
+                        journal: { select: { id: true, createdAt: true } },
+                    },
+                    orderBy: { id: 'asc' },
+                }),
+            ]);
+
+        const distinctDayCount = (dates: Date[]): number =>
+            new Set(
+                dates.map((date) =>
+                    date.toISOString().substring(0, 10),
+                ),
+            ).size;
+
+        const elapsedJournalingDays = earliestJournal
+            ? Math.max(
+                0,
+                (now.getTime() - earliestJournal.createdAt.getTime()) /
+                    (1000 * 60 * 60 * 24),
+            )
+            : 0;
+
+        const currentAnalyses = recentAnalyses.filter(
+            (analysis) =>
+                analysis.journal.createdAt >= currentPeriodStart,
+        ) as unknown as EntryAnalysisWithJournal[];
+        const previousAnalyses = recentAnalyses.filter(
+            (analysis) =>
+                analysis.journal.createdAt < currentPeriodStart,
+        ) as unknown as EntryAnalysisWithJournal[];
+
+        return {
+            earliestJournalAt: earliestJournal?.createdAt ?? null,
+            elapsedJournalingDays,
+            distinctJournalingDays: distinctDayCount(
+                journals.map((journal) => journal.createdAt),
+            ),
+            distinctNewJournalingDays: distinctDayCount(
+                newAnalyses.map((analysis) => analysis.journal.createdAt),
+            ),
+            latestAnalysisCheckpoint: initialAnalyses.length > 0
+                ? initialAnalyses[initialAnalyses.length - 1].id
+                : 0,
+            initialAnalysisCount: new Set(
+                initialAnalyses.map((analysis) => analysis.journalId),
+            ).size,
+            newAnalysisCount: new Set(
+                newAnalyses.map((analysis) => analysis.journalId),
+            ).size,
+            initialAnalyses:
+                initialAnalyses as unknown as EntryAnalysisWithJournal[],
+            currentAnalyses,
+            previousAnalyses,
+        };
+    }
+
+    async reserveGeneration(
+        userId: number,
+        inputCheckpoint: number,
+        triggerReason: string,
+        workerId?: string,
+    ): Promise<InsightGenerationReservation> {
+        try {
+            const run = await this._prisma.$transaction(async (tx) => {
+                const activeRun = await tx.insightGenerationRun.findFirst({
+                    where: {
+                        userId,
+                        status: { in: ['PENDING', 'PROCESSING', 'RETRYING'] },
+                    },
+                    select: { id: true },
+                });
+
+                if (activeRun) {
+                    return null;
+                }
+
+                await tx.userInsightContext.upsert({
+                    where: { userId },
+                    create: { userId, context: {} },
+                    update: {},
+                });
+
+                return tx.insightGenerationRun.create({
+                    data: {
+                        userId,
+                        triggerReason,
+                        inputCheckpoint,
+                        status: 'PENDING',
+                        workerId: workerId ?? null,
+                    },
+                });
+            });
+
+            return run
+                ? { reserved: true, runId: run.id, reasonCode: 'RESERVED' }
+                : {
+                    reserved: false,
+                    runId: null,
+                    reasonCode: 'ALREADY_ACTIVE',
+                };
+        } catch (error: unknown) {
+            if (
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error &&
+                error.code === 'P2002'
+            ) {
+                return {
+                    reserved: false,
+                    runId: null,
+                    reasonCode: 'ALREADY_ACTIVE',
+                };
+            }
+            throw error;
+        }
+    }
+
+    async recoverExpiredRuns(cutoff: Date): Promise<number> {
+        const result = await this._prisma.insightGenerationRun.updateMany({
+            where: {
+                status: { in: ['PENDING', 'PROCESSING', 'RETRYING'] },
+                OR: [
+                    {
+                        status: 'PROCESSING',
+                        leaseExpiresAt: { lt: cutoff },
+                    },
+                    {
+                        status: 'PENDING',
+                        createdAt: { lt: cutoff },
+                    },
+                ],
+            },
+            data: {
+                status: 'FAILED',
+                errorMessage: 'Generation run lease expired before completion',
+                completedAt: new Date(),
+            },
+        });
+
+        return result.count;
     }
 }

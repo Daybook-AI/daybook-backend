@@ -105,6 +105,9 @@ model UserInsightContext {
   pendingEntries           Int       @default(0)
   totalAnalyzedEntries     Int       @default(0)
   lastGeneratedAt          DateTime?
+  lastAggregatedAt         DateTime?
+  lastSuccessfulGenerationAt DateTime?
+  lastSuccessfulGenerationCheckpoint Int @default(0)
   lastAggregatedVersion    Int       @default(0)
   lastGenerationCheckpoint Int       @default(0)
   updatedAt                DateTime  @updatedAt
@@ -116,6 +119,7 @@ model UserInsightContext {
 model Insight {
   id              Int             @id @default(autoincrement())
   userId          Int
+  generationRunId Int?
   category        InsightCategory
   title           String
   content         String
@@ -132,11 +136,13 @@ model Insight {
   updatedAt       DateTime        @updatedAt
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generationRun InsightGenerationRun? @relation(fields: [generationRunId], references: [id], onDelete: SetNull)
   evidence InsightEvidence[]
 
   @@index([userId, status])
   @@index([userId, category])
   @@index([userId, updatedAt(sort: Desc)])
+  @@index([generationRunId])
 }
 
 model InsightEvidence {
@@ -159,7 +165,10 @@ model InsightGenerationRun {
   inputCheckpoint  Int
   outputCheckpoint Int?
   status           GenerationStatus @default(PENDING)
-  modelUsed        String
+  modelUsed        String?
+  idempotencyKey   String?          @unique
+  leaseExpiresAt   DateTime?
+  workerId         String?
   promptTokens     Int?
   completionTokens Int?
   totalTokens      Int?
@@ -170,7 +179,8 @@ model InsightGenerationRun {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  insights Insight[]
 
   @@index([userId, createdAt])
   @@index([userId, status])
