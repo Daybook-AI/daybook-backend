@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import type {
     IAICompletionRequest,
@@ -27,17 +28,31 @@ interface OpenRouterUsage {
     cost?: number;
 }
 
+interface OpenRouterErrorDetails {
+    status?: number;
+    headers?: Headers;
+    error?: {
+        metadata?: { limit_source?: string; retry_after_seconds?: number };
+    };
+}
+
 @Injectable()
 export class OpenRouterAIService implements IAITextGenerator {
     private readonly logger = new Logger(OpenRouterAIService.name);
     private client?: OpenAI;
     private readonly model: string;
+    private readonly chatFallbackModel?: string;
     private readonly modelProfiles: ReturnType<typeof parseModelProfiles>;
     private readonly defaultHeaders: Record<string, string>;
+    private healthCheck?: Promise<boolean>;
+    private healthCache?: { available: boolean; expiresAt: number };
+    private generationUnavailableUntil = 0;
 
     constructor(private readonly configService: ConfigService) {
         this.model =
             this.configService.get<string>('OPENROUTER_MODEL') || DEFAULT_MODEL;
+        const fallback = this.configService.get<string>('OPENROUTER_CHAT_FALLBACK_MODEL')?.trim();
+        this.chatFallbackModel = fallback && fallback !== this.model ? fallback : undefined;
         this.modelProfiles = parseModelProfiles(this.configService.get<string>('OPENROUTER_MODEL_PROFILES'));
 
         const siteUrl = this.configService.get<string>('OPENROUTER_SITE_URL');
@@ -51,6 +66,71 @@ export class OpenRouterAIService implements IAITextGenerator {
         if (appName) {
             this.defaultHeaders['X-OpenRouter-Title'] = appName;
         }
+    }
+
+    async isAvailable(): Promise<boolean> {
+        if (Date.now() < this.generationUnavailableUntil) return false;
+        if (this.healthCache && Date.now() < this.healthCache.expiresAt) {
+            return this.healthCache.available;
+        }
+
+        if (!this.healthCheck) {
+            const cacheAtCheckStart = this.healthCache;
+            this.healthCheck = this.checkProvider().then((available) => {
+                // A completed generation may have supplied newer health evidence while checking the key.
+                if (this.healthCache !== cacheAtCheckStart) return this.healthCache?.available ?? available;
+                this.healthCache = { available, expiresAt: Date.now() + 60_000 };
+                return available;
+            }).finally(() => { this.healthCheck = undefined; });
+        }
+
+        const available = await this.healthCheck;
+        return available && Date.now() >= this.generationUnavailableUntil;
+    }
+
+    private async checkProvider(): Promise<boolean> {
+        try {
+            const result = await this.getClient().get<{
+                data: {
+                    limit_remaining?: number | null;
+                    free_model_daily_requests?: { remaining?: number };
+                };
+            }>(
+                '/key', { timeout: 8_000 },
+            );
+            const remainingFreeRequests = result.data?.free_model_daily_requests?.remaining;
+            const freeQuotaExhausted = (this.model.endsWith(':free') || this.model === 'openrouter/free') &&
+                remainingFreeRequests != null && remainingFreeRequests <= 0;
+            return !!result.data && !freeQuotaExhausted &&
+                (result.data.limit_remaining == null || result.data.limit_remaining > 0);
+        } catch {
+            return false;
+        }
+    }
+
+    private isBackgroundOperation(operation?: string): boolean {
+        return operation === 'chat.tags' || operation === 'chat.title' ||
+            operation === 'chat.summary.update' || operation === 'chat.summary.compress' || operation === 'journal.memory';
+    }
+
+    private recordGenerationFailure(error: unknown, operation?: string): void {
+        if (error instanceof EmptyAIResponseError) return;
+        const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+        const source = (error as OpenRouterErrorDetails | null)?.error?.metadata?.limit_source;
+        const accountLimited = status === 401 || status === 402 || status === 403 ||
+            source?.startsWith('openrouter_free_tier_');
+        if (this.isBackgroundOperation(operation) && !accountLimited) return;
+        if (error instanceof ServiceUnavailableException || status === undefined || status === 401 ||
+            status === 402 || status === 403 || status === 404 || status === 429 ||
+            (typeof status === 'number' && status >= 500)) {
+            this.generationUnavailableUntil = Date.now() + 5 * 60_000;
+        }
+    }
+
+    private recordGenerationSuccess(operation?: string): void {
+        if (this.isBackgroundOperation(operation)) return;
+        this.generationUnavailableUntil = 0;
+        this.healthCache = { available: true, expiresAt: Date.now() + 60_000 };
     }
 
     async generate(request: IAICompletionRequest): Promise<IAICompletionResult> {
@@ -69,6 +149,7 @@ export class OpenRouterAIService implements IAITextGenerator {
                     response.usage?.completion_tokens, usage, response.choices[0]?.finish_reason);
             }
 
+            this.recordGenerationSuccess(request.options?.usageOperation);
             return {
                 content,
                 model: response.model || this.model,
@@ -77,12 +158,13 @@ export class OpenRouterAIService implements IAITextGenerator {
                 usage,
             };
         } catch (error: unknown) {
+            this.recordGenerationFailure(error, request.options?.usageOperation);
             if (error instanceof ServiceUnavailableException) {
                 throw error;
             }
 
             this.logger.warn(
-                `AI provider request failed: ${this.getErrorType(error)}`,
+                `AI provider request failed (${request.options?.usageOperation ?? 'generation'}): ${this.getErrorType(error)}`,
             );
 
             throw this.unavailable(error);
@@ -94,16 +176,9 @@ export class OpenRouterAIService implements IAITextGenerator {
         signal?: AbortSignal,
     ): AsyncGenerator<IAIStreamChunk> {
         try {
-            const stream = await this.getClient().chat.completions.create(
-                {
-                    ...this.requestParameters(request),
-                    stream: true,
-                    stream_options: { include_usage: true },
-                },
-                { signal },
-            );
+            const { stream, requestedModel } = await this.openStream(request, signal);
 
-            let resolvedModel = this.model;
+            let resolvedModel = requestedModel;
             let inputTokens: number | undefined;
             let outputTokens: number | undefined;
             let totalTokens: number | undefined;
@@ -129,6 +204,9 @@ export class OpenRouterAIService implements IAITextGenerator {
 
                 const delta = chunk.choices[0]?.delta?.content;
                 finishReason = chunk.choices[0]?.finish_reason ?? finishReason;
+                if (finishReason === 'error') {
+                    throw new ServiceUnavailableException('The AI provider interrupted the response. Please try again.');
+                }
                 if (typeof delta === 'string' && delta.length > 0) {
                     emittedAnyText = true;
                     yield { type: 'delta', text: delta };
@@ -140,6 +218,8 @@ export class OpenRouterAIService implements IAITextGenerator {
             if (!emittedAnyText && !signal?.aborted) {
                 throw new EmptyAIResponseError(resolvedModel, inputTokens, outputTokens, usage, finishReason);
             }
+
+            if (!signal?.aborted) this.recordGenerationSuccess(request.options?.usageOperation);
 
             yield {
                 type: 'done',
@@ -154,24 +234,65 @@ export class OpenRouterAIService implements IAITextGenerator {
                 return;
             }
 
+            this.recordGenerationFailure(error, request.options?.usageOperation);
+
             if (error instanceof ServiceUnavailableException) {
                 throw error;
             }
 
             this.logger.warn(
-                `AI provider stream failed: ${this.getErrorType(error)}`,
+                `AI provider stream failed (${request.options?.usageOperation ?? 'generation'}): ${this.getErrorType(error)}`,
             );
 
             throw this.unavailable(error);
         }
     }
 
-    private requestParameters(request: IAICompletionRequest) {
+    private async openStream(request: IAICompletionRequest, signal?: AbortSignal) {
+        const create = (model = this.model) => this.getClient().chat.completions.create({
+            ...this.requestParameters(request, model),
+            stream: true,
+            stream_options: { include_usage: true },
+        }, { signal });
+        try {
+            return { stream: await create(), requestedModel: this.model };
+        } catch (error: unknown) {
+            const details = error as OpenRouterErrorDetails | null;
+            if (!signal?.aborted && request.options?.usageOperation === 'chat.reply' && this.chatFallbackModel &&
+                details?.status === 429 && details.error?.metadata?.limit_source === 'upstream_provider_shared_pool') {
+                this.logger.warn(`Chat model ${this.model} is rate-limited upstream; trying configured fallback ${this.chatFallbackModel}.`);
+                return { stream: await create(this.chatFallbackModel), requestedModel: this.chatFallbackModel };
+            }
+            const retryDelay = this.rateLimitRetryDelay(error);
+            if (retryDelay === undefined || signal?.aborted) throw error;
+            this.logger.warn(`AI stream rate-limited before output; retrying once in ${retryDelay}ms.`);
+            await delay(retryDelay, undefined, { signal });
+            return { stream: await create(), requestedModel: this.model };
+        }
+    }
+
+    private rateLimitRetryDelay(error: unknown): number | undefined {
+        if (!error || typeof error !== 'object') return undefined;
+        const { status, headers, error: body } = error as OpenRouterErrorDetails;
+        if (status !== 429) return undefined;
+        const source = body?.metadata?.limit_source;
+        if (source && source !== 'upstream_provider_shared_pool' && source !== 'openrouter_free_tier_per_minute') {
+            return undefined;
+        }
+        const retryAfter = headers?.get?.('retry-after');
+        const seconds = retryAfter == null ? body?.metadata?.retry_after_seconds : Number(retryAfter);
+        const retryMs = seconds == null
+            ? (source === 'openrouter_free_tier_per_minute' ? Infinity : 1000)
+            : Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter ?? '') - Date.now();
+        return Number.isFinite(retryMs) && retryMs <= 3000 ? Math.max(retryMs, 250) : undefined;
+    }
+
+    private requestParameters(request: IAICompletionRequest, model = this.model) {
         return {
-            model: this.model,
+            model,
             messages: request.messages,
             temperature: request.options?.temperature ?? 0.3,
-            ...resolveModelSettings(this.model, this.modelProfiles, request.options),
+            ...resolveModelSettings(model, this.modelProfiles, request.options),
             ...(request.options?.responseFormat ? { response_format: request.options.responseFormat } : {}),
         };
     }
@@ -202,14 +323,24 @@ export class OpenRouterAIService implements IAITextGenerator {
     private getErrorType(error: unknown): string {
         const name = error instanceof Error ? error.name : 'UnknownError';
         const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
-        return typeof status === 'number' ? `${name} (HTTP ${status})` : name;
+        const source = (error as OpenRouterErrorDetails | null)?.error?.metadata?.limit_source;
+        const limitSource = typeof source === 'string' && /^[a-z0-9_]{1,80}$/.test(source) ? `, ${source}` : '';
+        return typeof status === 'number' ? `${name} (HTTP ${status}${limitSource})` : name;
     }
 
     private unavailable(error: unknown): ServiceUnavailableException {
         const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
-        return new ServiceUnavailableException(status === 429
-            ? 'The AI provider is temporarily rate-limited. Please try again shortly.'
-            : 'AI analysis is temporarily unavailable. Please try again.');
+        if (status === 429) {
+            const source = (error as OpenRouterErrorDetails).error?.metadata?.limit_source;
+            if (source === 'upstream_provider_shared_pool') {
+                return new ServiceUnavailableException('The AI provider is temporarily rate-limited by its upstream model provider. Please try again shortly.');
+            }
+            if (source?.startsWith('openrouter_free_tier_') && source.includes('daily')) {
+                return new ServiceUnavailableException('The OpenRouter free-model daily request limit has been reached. Please try again after it resets.');
+            }
+            return new ServiceUnavailableException('The AI provider is temporarily rate-limited. Please try again shortly.');
+        }
+        return new ServiceUnavailableException('AI analysis is temporarily unavailable. Please try again.');
     }
 
     private getClient(): OpenAI {
