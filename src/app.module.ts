@@ -15,6 +15,7 @@ import { ChatModule } from 'src/modules/chat/chat.module';
 import { HealthController } from 'src/health/db-connect';
 import { InsightsModule } from 'src/modules/insights/insights.module';
 import { AnalyticsModule } from 'src/modules/analytics/analytics.module';
+import { AIModule } from './infra/ai/ai.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { AnalyticsModule } from 'src/modules/analytics/analytics.module';
 
     PrismaModule,
     RedisModule,
+    AIModule,
 
     AuthModule,
 

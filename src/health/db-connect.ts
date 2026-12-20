@@ -1,12 +1,22 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Header } from '@nestjs/common';
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
 import { Public } from 'src/core/decorators/public.decorator';
 import { ResponseStatus } from 'src/core/enums/response-status.enum';
+import { OpenRouterAIService } from 'src/infra/ai/providers/openrouter-ai.service';
 
 @Public()
 @Controller('health')
 export class HealthController {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly ai: OpenRouterAIService,
+    ) { }
+
+    @Get('ai')
+    @Header('Cache-Control', 'no-store')
+    async checkAI() {
+        return { available: await this.ai.isAvailable() };
+    }
 
     @Get('db')
     async checkDatabase() {

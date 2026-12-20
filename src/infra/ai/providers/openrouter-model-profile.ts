@@ -29,6 +29,9 @@ const intellect4: ModelProfile = {
 const defaults: Record<string, ModelProfile> = {
     'prime-intellect/intellect-4': intellect4,
     'prime-intellect/intellect-4:free': intellect4,
+    'openrouter/free': {
+        operations: { 'chat.reply': { maxTokens: 2048, reasoningEffort: 'low' } },
+    },
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {

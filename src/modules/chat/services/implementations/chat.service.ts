@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException, } from '@nestjs/common';
 
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { ChatRole } from 'generated/prisma/enums';
@@ -615,6 +615,10 @@ export class ChatService implements IChatService {
             if (error instanceof EmptyAIResponseError) {
                 this.logger.warn(`Tag extraction returned no content for conversation ${conversationId}; continuing chat without journal tags.`);
                 return { tags: [], model: error.model, inputTokens: error.inputTokens, outputTokens: error.outputTokens, usage: error.usage, cacheable: false };
+            }
+            if (error instanceof ServiceUnavailableException) {
+                this.logger.warn(`Tag extraction unavailable for conversation ${conversationId}; continuing chat without journal tags.`);
+                return { tags: [], cacheable: false };
             }
             throw error;
         }
