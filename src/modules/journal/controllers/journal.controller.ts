@@ -10,7 +10,7 @@ import { IJournalService } from 'src/modules/journal/services/interfaces/journal
 export class JournalController {
     constructor(
         @Inject(JOURNAL_SERVICE)
-        private readonly _journalService: IJournalService
+        private readonly _journalService: IJournalService,
     ) { }
 
     @Post('')

@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Patch, Post, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { IApiResponse } from 'src/core/common/interface';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
@@ -24,6 +25,58 @@ export class ChatController {
             newMessageDto.content,
             newMessageDto.conversationId,
         );
+    }
+
+    @Post('message/stream')
+    async streamMessage(
+        @CurrentUser('sub') userId: number,
+        @Body() newMessageDto: NewMessageDto,
+        @Req() req: Request,
+        @Res() res: Response,
+    ): Promise<void> {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Connection', 'keep-alive');
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.flushHeaders?.();
+
+        const abortController = new AbortController();
+        const onClose = () => {
+            if (!res.writableEnded) {
+                abortController.abort();
+            }
+        };
+        req.on('close', onClose);
+
+        const writeEvent = (event: string, data: unknown) => {
+            if (res.writableEnded || abortController.signal.aborted) {
+                return;
+            }
+            res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+        };
+
+        try {
+            await this._chatService.sendMessageStream(
+                userId,
+                newMessageDto.content,
+                newMessageDto.conversationId,
+                (evt) => writeEvent(evt.event, evt.data),
+                abortController.signal,
+            );
+        } catch (error: unknown) {
+            if (!abortController.signal.aborted) {
+                const message =
+                    error instanceof Error
+                        ? error.message
+                        : 'Something went wrong while streaming.';
+                writeEvent('error', { message });
+            }
+        } finally {
+            req.off('close', onClose);
+            if (!res.writableEnded) {
+                res.end();
+            }
+        }
     }
 
     @Get('conversations')

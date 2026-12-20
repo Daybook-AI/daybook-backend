@@ -14,6 +14,7 @@ import { EntryAnalysisModule } from 'src/modules/entry-analysis/entry-analysis.m
 import { ChatModule } from 'src/modules/chat/chat.module';
 import { HealthController } from 'src/health/db-connect';
 import { InsightsModule } from 'src/modules/insights/insights.module';
+import { AnalyticsModule } from 'src/modules/analytics/analytics.module';
 
 @Module({
   imports: [
@@ -63,6 +64,8 @@ import { InsightsModule } from 'src/modules/insights/insights.module';
 
     AuthModule,
 
+    // Register the static /journal/analytics route before /journal/:id.
+    AnalyticsModule,
     JournalModule,
 
     EntryAnalysisModule,

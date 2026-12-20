@@ -25,6 +25,24 @@ export function extractTextFromJournal(journalContent: any): string {
     return texts.join('\n').trim();
 }
 
+export function extractJournalAnalysisText(content: unknown): string {
+    const visited = new Set<object>();
+    const texts: string[] = [];
+    const walk = (value: unknown): void => {
+        if (!value || typeof value !== 'object' || visited.has(value)) return;
+        visited.add(value);
+        const node = value as Record<string, unknown>;
+        if (typeof node.text === 'string') texts.push(node.text);
+        if (Array.isArray(node.content)) {
+            for (const child of node.content) {
+                if (!Array.isArray(child)) walk(child);
+            }
+        }
+    };
+    walk(content);
+    return texts.join(' ').trim();
+}
+
 export function extractStructuredText(journalContent: any): string {
     if (!journalContent || journalContent.type !== 'doc') {
         return '';

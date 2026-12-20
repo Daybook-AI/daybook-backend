@@ -29,3 +29,16 @@ export interface IAICompletionResult {
         totalTokens?: number
     }
 }
+
+export type IAIStreamChunk =
+    | {
+        type: 'delta';
+        text: string;
+    }
+    | {
+        type: 'done';
+        model: string;
+        inputTokens?: number;
+        outputTokens?: number;
+        totalTokens?: number;
+    };

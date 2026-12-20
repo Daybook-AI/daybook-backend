@@ -100,7 +100,7 @@ export class AuthService implements IAuthService {
         }
 
         return {
-            status: 'success',
+            status: ResponseStatus.Success,
             message: SuccessMessagesEnum.OtpVerified,
         };
     }
