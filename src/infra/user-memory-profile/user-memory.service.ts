@@ -54,7 +54,7 @@ export class UserMemoryService implements IUserMemoryService {
 
         const response = await this._aiTextGenerator.generate({
             messages,
-            options: { temperature: 0.1, maxTokens: 800 }
+            options: { temperature: 0.1, maxTokens: 800, usageOperation: 'journal.memory' }
         });
 
         try {

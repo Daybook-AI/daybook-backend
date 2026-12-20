@@ -17,20 +17,22 @@ import { AI_TEXT_GENERATOR } from 'src/infra/ai/tokens/ai.tokens';
 
 import { CHAT_STREAM_SYSTEM_PROMPT, CHAT_SYSTEM_PROMPT, CHAT_TITLE_PROMPT } from 'src/infra/ai/prompts/chat-system.prompt';
 
-import { IChatSendAnalytics, IChatService, IChatStreamEvent } from 'src/modules/chat/services/interfaces/chat-service.interface';
+import { IChatSendAnalytics, IChatService, IChatStreamEvent, IChatUsageStage } from 'src/modules/chat/services/interfaces/chat-service.interface';
 import { ConfigService } from '@nestjs/config';
 import { IUserMemoryService } from 'src/infra/user-memory-profile/user-memory-service.interface';
 import { USER_MEMORY_SERVICE } from 'src/infra/user-memory-profile/tokens';
 import { TAG_CACHE_SERVICE } from 'src/infra/tag-cache/tokens';
 import { ITagCacheService } from 'src/infra/tag-cache/tag-cache.interface';
 import { TAG_EXTRACTION_PROMPT } from 'src/infra/ai/prompts/extract-tags.prompt';
-import { IAIMessage } from 'src/infra/ai/interfaces/ai-completion.types';
+import { IAICompletionResult, IAIMessage, IAIUsage } from 'src/infra/ai/interfaces/ai-completion.types';
+import { EmptyAIResponseError } from 'src/infra/ai/providers/empty-ai-response.error';
 import { CONVERSATION_SUMMARY_SERVICE, ENTRY_ANALYSIS_SERVICE } from 'src/core/tokens/service.token';
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
 import { ANALYSIS_THEMES } from 'src/core/common/analysis-taxonamy';
 import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
 import { ResponseStatus } from 'src/core/enums/response-status.enum';
 import { IConversationSummaryService } from 'src/modules/chat/services/interfaces/conversation-summary-service.interface';
+import { aggregateChatUsage, usageStage } from './chat-usage';
 
 
 @Injectable()
@@ -59,7 +61,8 @@ export class ChatService implements IChatService {
         private readonly _entryAnalysisService: IEntryAnalysisService,
 
     ) {
-        this.CHAT_HISTORY_LIMIT = Number(this._configService.get('CHAT_HISTORY_LIMIT')) ?? 20;
+        const historyLimit = Number(this._configService.get('CHAT_HISTORY_LIMIT') ?? 20);
+        this.CHAT_HISTORY_LIMIT = Number.isSafeInteger(historyLimit) && historyLimit > 0 ? historyLimit : 20;
     }
 
 
@@ -237,6 +240,7 @@ export class ChatService implements IChatService {
 
         // Reverse to restore chronological order.
         const history = recentMessages
+            .filter(msg => msg.id !== userMessage.id)
             .map(msg => ({
                 role: msg.role,
                 content: msg.content,
@@ -246,9 +250,9 @@ export class ChatService implements IChatService {
 
         const userMemoryFacts = await this._userMemoryService.getAllFacts(userId) ?? [];
 
-        const tagGeneration = await this._generateTagsCurrentForMessage(userMessage.content);
+        const tagGeneration = await this._generateTagsCurrentForMessage(userMessage.content, conversation.id);
         const tagsFromLastMessage = tagGeneration.tags;
-        await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
+        if (tagGeneration.cacheable !== false) await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
 
         const relevantJournalEntries = await this._getJournalContext(userId, tagsFromLastMessage) ?? [];
 
@@ -275,6 +279,8 @@ export class ChatService implements IChatService {
             options: {
                 temperature: 0.7,
                 maxTokens: 1_000,
+                usageOperation: 'chat.reply',
+                usageConversationId: conversation.id,
             },
         });
 
@@ -323,15 +329,7 @@ export class ChatService implements IChatService {
         this._conversationSummaryService.updateSummary(conversation.id)
             .catch(err => console.log('Failed to update conversation summary', err));
 
-        const inputTokens =
-            (tagGeneration.inputTokens ?? 0) + (response.inputTokens ?? 0);
-        const outputTokens =
-            (tagGeneration.outputTokens ?? 0) + (response.outputTokens ?? 0);
-        const hasTokenUsage =
-            tagGeneration.inputTokens !== undefined ||
-            tagGeneration.outputTokens !== undefined ||
-            response.inputTokens !== undefined ||
-            response.outputTokens !== undefined;
+        const usage = aggregateChatUsage([usageStage('tags', tagGeneration), usageStage('reply', response)]);
 
         return {
             status: ResponseStatus.Success,
@@ -345,9 +343,7 @@ export class ChatService implements IChatService {
                 analytics: {
                     model: response.model,
                     durationMs: Date.now() - startedAt,
-                    inputTokens: hasTokenUsage ? inputTokens : undefined,
-                    outputTokens: hasTokenUsage ? outputTokens : undefined,
-                    totalTokens: hasTokenUsage ? inputTokens + outputTokens : undefined,
+                    ...usage,
                     extractedTags: tagsFromLastMessage,
                     journalContextCount: relevantJournalEntries.length,
                     generatedAt: assistantMessage.createdAt.toISOString(),
@@ -399,10 +395,11 @@ export class ChatService implements IChatService {
                 this.CHAT_HISTORY_LIMIT,
             ),
             this._userMemoryService.getAllFacts(userId).then((facts) => facts ?? []),
-            this._generateTagsCurrentForMessage(userMessage.content),
+            this._generateTagsCurrentForMessage(userMessage.content, conversation.id),
         ]);
 
         const history = recentMessages
+            .filter(msg => msg.id !== userMessage.id)
             .map((msg) => ({
                 role: msg.role,
                 content: msg.content,
@@ -411,7 +408,7 @@ export class ChatService implements IChatService {
             .reverse();
 
         const tagsFromLastMessage = tagGeneration.tags;
-        await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
+        if (tagGeneration.cacheable !== false) await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
         const relevantJournalEntries = (await this._getJournalContext(userId, tagsFromLastMessage)) ?? [];
 
         const prompt = CHAT_STREAM_SYSTEM_PROMPT
@@ -425,18 +422,21 @@ export class ChatService implements IChatService {
         let streamInputTokens: number | undefined;
         let streamOutputTokens: number | undefined;
         let streamTotalTokens: number | undefined;
+        let streamUsage: IAIUsage | undefined;
+        let timeToFirstTokenMs: number | undefined;
 
         const completionRequest = {
             messages: [
                 { role: AIMessageRole.System, content: prompt },
                 { role: AIMessageRole.User, content: userMessage.content.toString() },
             ],
-            options: { temperature: 0.7, maxTokens: 1_000 },
+            options: { temperature: 0.7, maxTokens: 1_000, usageOperation: 'chat.reply', usageConversationId: conversation.id },
         };
 
         if (this._aiTextGenerator.generateStream) {
             for await (const chunk of this._aiTextGenerator.generateStream(completionRequest, signal)) {
                 if (chunk.type === 'delta') {
+                    timeToFirstTokenMs ??= Date.now() - startedAt;
                     fullText += chunk.text;
                     emit({ event: 'delta', data: { text: chunk.text } });
                 } else {
@@ -444,6 +444,7 @@ export class ChatService implements IChatService {
                     streamInputTokens = chunk.inputTokens;
                     streamOutputTokens = chunk.outputTokens;
                     streamTotalTokens = chunk.totalTokens;
+                    streamUsage = chunk.usage;
                 }
             }
         } else {
@@ -452,6 +453,9 @@ export class ChatService implements IChatService {
             resolvedModel = fallback.model;
             streamInputTokens = fallback.inputTokens;
             streamOutputTokens = fallback.outputTokens;
+            streamTotalTokens = fallback.usage?.totalTokens;
+            streamUsage = fallback.usage;
+            timeToFirstTokenMs = Date.now() - startedAt;
             emit({ event: 'delta', data: { text: fullText } });
         }
 
@@ -470,14 +474,25 @@ export class ChatService implements IChatService {
         );
 
         let finalConversation = conversation;
+        const stages: IChatUsageStage[] = [
+            usageStage('tags', tagGeneration),
+            usageStage('reply', {
+                model: resolvedModel,
+                inputTokens: streamInputTokens,
+                outputTokens: streamOutputTokens,
+                usage: { ...streamUsage, totalTokens: streamUsage?.totalTokens ?? streamTotalTokens },
+            }),
+        ];
         if (!conversation.title || conversation.title === 'New Chat') {
-            const generatedTitle = await this._generateConversationTitle(
+            const generated = await this._generateConversationTitle(
                 userMessage.content,
                 trimmedReply,
+                conversation.id,
             );
+            stages.push(generated.usage);
             const updated = await this._chatConversationRepository.updateById(
                 conversation.id,
-                { title: generatedTitle },
+                { title: generated.title },
             );
             if (updated) {
                 finalConversation = updated;
@@ -490,12 +505,7 @@ export class ChatService implements IChatService {
         this._conversationSummaryService.updateSummary(conversation.id)
             .catch((err) => console.log('Failed to update conversation summary', err));
 
-        const inputTokens = (tagGeneration.inputTokens ?? 0) + (streamInputTokens ?? 0);
-        const outputTokens = (tagGeneration.outputTokens ?? 0) + (streamOutputTokens ?? 0);
-        const hasTokenUsage =
-            tagGeneration.inputTokens !== undefined ||
-            streamInputTokens !== undefined ||
-            streamOutputTokens !== undefined;
+        const usage = aggregateChatUsage(stages);
 
         if (!signal?.aborted) {
             emit({
@@ -506,9 +516,8 @@ export class ChatService implements IChatService {
                     analytics: {
                         model: resolvedModel,
                         durationMs: Date.now() - startedAt,
-                        inputTokens: hasTokenUsage ? inputTokens : undefined,
-                        outputTokens: hasTokenUsage ? outputTokens : undefined,
-                        totalTokens: hasTokenUsage ? streamTotalTokens ?? inputTokens + outputTokens : undefined,
+                        ...usage,
+                        timeToFirstTokenMs,
                         extractedTags: tagsFromLastMessage,
                         journalContextCount: relevantJournalEntries.length,
                         generatedAt: assistantMessage.createdAt.toISOString(),
@@ -518,7 +527,7 @@ export class ChatService implements IChatService {
         }
     }
 
-    private async _generateConversationTitle(userText: string, assistantText: string): Promise<string> {
+    private async _generateConversationTitle(userText: string, assistantText: string, conversationId: number): Promise<{ title: string; usage: IChatUsageStage }> {
         const fallbackTitle = userText
             .split(/\r?\n/, 1)[0]
             .trim()
@@ -534,7 +543,7 @@ export class ChatService implements IChatService {
                         content: `User: ${userText.slice(0, 300)}\nAssistant: ${assistantText.slice(0, 300)}`,
                     },
                 ],
-                options: { temperature: 0.3, maxTokens: 40 },
+                options: { temperature: 0.3, maxTokens: 40, usageOperation: 'chat.title', usageConversationId: conversationId },
             });
 
             const cleaned = res.content
@@ -544,9 +553,9 @@ export class ChatService implements IChatService {
                 .slice(0, 60)
                 .trim();
 
-            return cleaned || fallbackTitle;
-        } catch {
-            return fallbackTitle;
+            return { title: cleaned || fallbackTitle, usage: usageStage('title', res) };
+        } catch (error) {
+            return { title: fallbackTitle, usage: error instanceof EmptyAIResponseError ? usageStage('title', error) : { operation: 'title' } };
         }
     }
 
@@ -574,10 +583,13 @@ export class ChatService implements IChatService {
         }
     }
 
-    private async _generateTagsCurrentForMessage(text: string): Promise<{
+    private async _generateTagsCurrentForMessage(text: string, conversationId: number): Promise<{
         tags: string[];
+        model?: string;
         inputTokens?: number;
         outputTokens?: number;
+        usage?: IAIUsage;
+        cacheable?: boolean;
     }> {
         const prompt = TAG_EXTRACTION_PROMPT
             .replace('{theme_taxonomy}', JSON.stringify(ANALYSIS_THEMES))
@@ -593,24 +605,34 @@ export class ChatService implements IChatService {
             }
         ];
 
+        let response: IAICompletionResult;
         try {
-            const response = await this._aiTextGenerator.generate({
+            response = await this._aiTextGenerator.generate({
                 messages,
-                options: { temperature: 0.3, maxTokens: 300 }
+                options: { temperature: 0.3, maxTokens: 300, usageOperation: 'chat.tags', usageConversationId: conversationId }
             });
-
-            return {
-                tags: this._parseJsonContent<string[]>(response.content, '[', ']'),
-                inputTokens: response.inputTokens,
-                outputTokens: response.outputTokens,
-            };
         } catch (error) {
-            console.log(error)
+            if (error instanceof EmptyAIResponseError) {
+                this.logger.warn(`Tag extraction returned no content for conversation ${conversationId}; continuing chat without journal tags.`);
+                return { tags: [], model: error.model, inputTokens: error.inputTokens, outputTokens: error.outputTokens, usage: error.usage, cacheable: false };
+            }
             throw error;
         }
+        let tags: string[] = [];
+        let cacheable = true;
+        try {
+            const parsed = this._parseJsonContent<unknown>(response.content, '[', ']');
+            if (!Array.isArray(parsed)) throw new Error('Expected a tag array');
+            tags = [...new Set(parsed.filter((tag): tag is string => typeof tag === 'string' && (ANALYSIS_THEMES as readonly string[]).includes(tag)))].slice(0, 3);
+        } catch {
+            cacheable = false;
+            this.logger.warn(`Invalid tag extraction for conversation ${conversationId}; continuing chat without journal tags.`);
+        }
+        return { tags, model: response.model, inputTokens: response.inputTokens, outputTokens: response.outputTokens, usage: response.usage, cacheable };
     }
 
     private async _getJournalContext(userId: number, tags: string[]) {
+        if (!tags.length) return [];
         const matchedJournalEntries = await this._entryAnalysisService.getEntryAnalysisByTagsAndUserId(userId, tags);
         return matchedJournalEntries.map(entries => ({
             date: entries.createdAt.toISOString().split('T')[0],

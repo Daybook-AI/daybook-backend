@@ -1,6 +1,14 @@
 
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { IApiResponse } from 'src/core/common/interface';
+import { IAIUsage } from 'src/infra/ai/interfaces/ai-completion.types';
+
+export interface IChatUsageStage extends IAIUsage {
+    operation: 'tags' | 'reply' | 'title';
+    model?: string;
+    inputTokens?: number;
+    outputTokens?: number;
+}
 
 export interface IChatSendAnalytics {
     model: string;
@@ -8,6 +16,11 @@ export interface IChatSendAnalytics {
     inputTokens?: number;
     outputTokens?: number;
     totalTokens?: number;
+    usageByStage?: IChatUsageStage[];
+    usageComplete?: boolean;
+    cachedInputTokens?: number;
+    cost?: number;
+    timeToFirstTokenMs?: number;
     extractedTags: string[];
     journalContextCount: number;
     generatedAt: string;

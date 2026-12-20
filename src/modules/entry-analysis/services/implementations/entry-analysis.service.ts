@@ -125,6 +125,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             options: {
                 temperature: 0.3,
                 maxTokens: 1_000,
+                usageOperation: 'journal.analysis',
             },
         });
 
