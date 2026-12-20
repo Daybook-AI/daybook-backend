@@ -1,9 +1,9 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { EntryAnalysis } from 'generated/prisma/client';
 import { IResponse } from 'src/core/common/interface';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
 import { IEntryAnalysis, IEntryAnalysisAnalytics, IEntryAnalysisContentApiResponse } from 'src/core/interfaces/entry-analysis.interface';
-import { JournalContentType } from 'src/core/interfaces/journal.interface';
+import { extractJournalAnalysisText } from 'src/core/utility/implementation/journal-text-extractor';
 import { IEntryAnalysisRepository } from 'src/core/repositories/interface/entry-analysis-repo.interface';
 import { IJournalRepository } from 'src/core/repositories/interface/journal-repo.interface';
 import { ENTRY_ANALYSIS_REPOSITORY, JOURNAL_REPOSITORY } from 'src/core/tokens/repository.token';
@@ -27,6 +27,7 @@ import { InsightGenerationTriggerReason } from 'src/core/enums/insight.enum';
 
 @Injectable()
 export class EntryAnalysisService implements IEntryAnalysisService {
+    private readonly logger = new Logger(EntryAnalysisService.name);
     constructor(
         @Inject(AI_TEXT_GENERATOR)
         private readonly _aiTextGenerator: IAITextGenerator,
@@ -34,6 +35,12 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         private readonly _journalRepository: IJournalRepository,
         @Inject(ENTRY_ANALYSIS_REPOSITORY)
         private readonly _entryAnalysisRepository: IEntryAnalysisRepository,
+        @Inject(INSIGHT_AGGREGATION_SERVICE)
+        private readonly aggregation: IInsightAggregationService,
+        @Inject(INSIGHT_MILESTONE_SERVICE)
+        private readonly milestone: IInsightMilestoneService,
+        @Inject(INSIGHT_GENERATION_SERVICE)
+        private readonly generation: IInsightGenerationService,
 
     ) { }
 
@@ -74,7 +81,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             throw new NotFoundException(ErrorMessagesEnum.JournalNotFound);
         }
 
-        const journalContent = this._extractJournalText(journal.content);
+        const journalContent = extractJournalAnalysisText(journal.content);
 
         const currentHash = createContentHash(journalContent);
 
@@ -84,6 +91,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         );
 
         if (existingAnalysis) {
+            this.scheduleInsights(userId);
             return {
                 status: ResponseStatus.Success,
                 message: 'Existing analysis fetched',
@@ -140,6 +148,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             suggestedActions: analysisContent.suggestedActions,
             aiModel: result.model,
         });
+        this.scheduleInsights(userId);
 
         const inputTokens = result.inputTokens;
         const outputTokens = result.outputTokens;
@@ -168,6 +177,21 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         return await this._entryAnalysisRepository.findMatchingTagsByUserId(userId, tags);
     }
 
+    private scheduleInsights(userId: number): void {
+        void this.generateInsightsIfEligible(userId).catch(error => this.logger.warn('Insight generation could not be scheduled', error));
+    }
+
+    private async generateInsightsIfEligible(userId: number): Promise<void> {
+        const trigger = InsightGenerationTriggerReason.EntryAnalysisCompleted;
+        const eligibility = await this.milestone.evaluateEligibility(userId, trigger);
+        if (!eligibility.eligible) return;
+        await this.aggregation.aggregateUserContext(userId, true);
+        const reservation = await this.milestone.reserveGeneration(userId, eligibility, trigger);
+        if (reservation.reserved && reservation.runId !== null) {
+            await this.generation.processReservedRun(reservation.runId, userId, eligibility.snapshot.latestSuccessfulGenerationCheckpoint);
+        }
+    }
+
     private _parseAnalysisResponse(rawContent: string): IEntryAnalysisContentApiResponse {
         const cleaned = rawContent
             .trim()
@@ -190,37 +214,5 @@ export class EntryAnalysisService implements IEntryAnalysisService {
         }
     }
 
-    private _extractJournalText(content: JournalContentType | null | undefined): string {
-        const visited = new Set<object>();
-        const texts: string[] = [];
-
-        const walk = (node: Record<string, unknown> | null | undefined): void => {
-            if (!node || typeof node !== 'object') {
-                return;
-            }
-
-            if (visited.has(node)) {
-                return;
-            }
-
-            visited.add(node);
-
-            if (typeof node['text'] === 'string') {
-                texts.push(node['text']);
-            }
-
-            if (Array.isArray(node['content'])) {
-                for (const child of node['content']) {
-                    if (child && typeof child === 'object' && !Array.isArray(child)) {
-                        walk(child as Record<string, unknown>);
-                    }
-                }
-            }
-        };
-
-        walk(content as Record<string, unknown> | null | undefined);
-
-        return texts.join(' ').trim();
-    }
 }
 
