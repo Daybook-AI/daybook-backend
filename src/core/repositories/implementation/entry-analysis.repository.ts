@@ -51,19 +51,40 @@ export class EntryAnalysisRepository implements IEntryAnalysisRepository {
     }
 
     async findMatchingTagsByUserId(userId: number, tags: string[]): Promise<EntryAnalysis[]> {
-        return this._prisma.entryAnalysis.findMany({
+        const uniqueTags = [...new Set(tags.filter(Boolean))];
+        if (!uniqueTags.length) return [];
+
+        // Consider a bounded recent candidate set, then prefer greater tag overlap.
+        const candidates = await this._prisma.entryAnalysis.findMany({
             where: {
                 journal: {
                     userId,
                     isDeleted: false
                 },
                 OR: [
-                    { themes: { hasSome: tags } },
-                    { emotionalTone: { hasSome: tags } },
-                    { journal: { tags: { hasSome: tags } } },
-                    { journal: { mood: { in: tags } } },
+                    { themes: { hasSome: uniqueTags } },
+                    { emotionalTone: { hasSome: uniqueTags } },
+                    { journal: { tags: { hasSome: uniqueTags } } },
+                    { journal: { mood: { in: uniqueTags } } },
                 ]
-            }
-        })
+            },
+            distinct: ['journalId'],
+            orderBy: [{ journal: { createdAt: 'desc' } }, { createdAt: 'desc' }, { id: 'desc' }],
+            take: 50,
+            include: { journal: { select: { createdAt: true, tags: true, mood: true } } },
+        });
+
+        const score = (entry: typeof candidates[number]) => {
+            const labels = new Set([...entry.themes, ...entry.emotionalTone, ...entry.journal.tags, entry.journal.mood]);
+            return uniqueTags.filter(tag => labels.has(tag)).length;
+        };
+        // Keep only one analysis for each journal and preserve recency for equal scores.
+        const byJournal = new Map<number, typeof candidates[number]>();
+        for (const entry of candidates) {
+            if (!byJournal.has(entry.journalId)) byJournal.set(entry.journalId, entry);
+        }
+        return [...byJournal.values()]
+            .sort((left, right) => score(right) - score(left))
+            .slice(0, 5);
     }
 }

@@ -10,6 +10,8 @@ export interface IAIMessage {
 export interface IAICompletionOptions {
     temperature?: number;
     maxTokens?: number;
+    usageOperation?: string;
+    usageConversationId?: number;
     responseFormat?: {
         type: 'json_object';
     };
@@ -25,9 +27,15 @@ export interface IAICompletionResult {
     model: string;
     inputTokens?: number;
     outputTokens?: number;
-    usage?: {
-        totalTokens?: number
-    }
+    usage?: IAIUsage;
+}
+
+export interface IAIUsage {
+    totalTokens?: number;
+    cachedInputTokens?: number;
+    cacheWriteTokens?: number;
+    reasoningTokens?: number;
+    cost?: number;
 }
 
 export type IAIStreamChunk =
@@ -41,4 +49,5 @@ export type IAIStreamChunk =
         inputTokens?: number;
         outputTokens?: number;
         totalTokens?: number;
+        usage?: IAIUsage;
     };
