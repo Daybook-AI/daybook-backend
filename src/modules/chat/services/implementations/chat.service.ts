@@ -28,7 +28,7 @@ import { IAICompletionResult, IAIMessage, IAIUsage } from 'src/infra/ai/interfac
 import { EmptyAIResponseError } from 'src/infra/ai/providers/empty-ai-response.error';
 import { CONVERSATION_SUMMARY_SERVICE, ENTRY_ANALYSIS_SERVICE } from 'src/core/tokens/service.token';
 import { IEntryAnalysisService } from 'src/modules/entry-analysis/services/interfaces/entry-analysis-service.interface';
-import { ANALYSIS_THEMES } from 'src/core/common/analysis-taxonamy';
+import { TAG_EXTRACTION_FORMAT, parseChatTags } from '../../schemas/tag-extraction.schema';
 import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
 import { ResponseStatus } from 'src/core/enums/response-status.enum';
 import { IConversationSummaryService } from 'src/modules/chat/services/interfaces/conversation-summary-service.interface';
@@ -591,13 +591,10 @@ export class ChatService implements IChatService {
         usage?: IAIUsage;
         cacheable?: boolean;
     }> {
-        const prompt = TAG_EXTRACTION_PROMPT
-            .replace('{theme_taxonomy}', JSON.stringify(ANALYSIS_THEMES))
-
         const messages: IAIMessage[] = [
             {
                 role: AIMessageRole.System,
-                content: prompt
+                content: TAG_EXTRACTION_PROMPT
             },
             {
                 role: AIMessageRole.User,
@@ -609,7 +606,13 @@ export class ChatService implements IChatService {
         try {
             response = await this._aiTextGenerator.generate({
                 messages,
-                options: { temperature: 0.3, maxTokens: 300, usageOperation: 'chat.tags', usageConversationId: conversationId }
+                options: {
+                    temperature: 0.3,
+                    maxTokens: 300,
+                    usageOperation: 'chat.tags',
+                    usageConversationId: conversationId,
+                    responseFormat: TAG_EXTRACTION_FORMAT,
+                },
             });
         } catch (error) {
             if (error instanceof EmptyAIResponseError) {
@@ -625,9 +628,7 @@ export class ChatService implements IChatService {
         let tags: string[] = [];
         let cacheable = true;
         try {
-            const parsed = this._parseJsonContent<unknown>(response.content, '[', ']');
-            if (!Array.isArray(parsed)) throw new Error('Expected a tag array');
-            tags = [...new Set(parsed.filter((tag): tag is string => typeof tag === 'string' && (ANALYSIS_THEMES as readonly string[]).includes(tag)))].slice(0, 3);
+            tags = parseChatTags(response.content);
         } catch {
             cacheable = false;
             this.logger.warn(`Invalid tag extraction for conversation ${conversationId}; continuing chat without journal tags.`);

@@ -138,6 +138,10 @@ export class OpenRouterAIService implements IAITextGenerator {
             const response = await this.getClient().chat.completions.create({
                 ...this.requestParameters(request),
                 stream: false,
+                ...(request.options?.responseFormat?.type === 'json_schema' ? {
+                    provider: { require_parameters: true },
+                    plugins: [{ id: 'response-healing' }],
+                } : {}),
             });
 
             const usage = this.readUsage(response.usage);
