@@ -99,6 +99,14 @@ describe('InsightQueryService', () => {
 
     const result = await service.findEvidence(7, 30, 1, 10);
 
+    expect(prisma.insightEvidence.count).toHaveBeenCalledWith({
+      where: {
+        insightId: 30,
+        insight: { userId: 7 },
+        journal: { userId: 7, isDeleted: false },
+      },
+    });
+    expect(result.meta.total).toBe(1);
     expect(prisma.insightEvidence.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -118,6 +126,68 @@ describe('InsightQueryService', () => {
         title: 'Sleep update',
       }),
     );
+  });
+
+  describe('visible evidence counts', () => {
+    const journals = [
+      { userId: 7, isDeleted: false },
+      { userId: 7, isDeleted: true },
+      { userId: 8, isDeleted: false },
+    ];
+
+    function withJournals(entries: typeof journals) {
+      // An unfiltered Prisma relation count includes every linked journal.
+      const visible = (where) => entries.filter(journal =>
+        !where?.journal ||
+        (journal.userId === where.journal.userId && journal.isDeleted === where.journal.isDeleted),
+      );
+      const selectInsight = ({ select }) => {
+        const count = visible(select._count.select.evidence.where).length;
+        return { ...insightRecord, _count: { evidence: count } };
+      };
+      const prisma = {
+        insight: {
+          count: jest.fn().mockResolvedValue(1),
+          findMany: jest.fn(async args => [selectInsight(args)]),
+          findFirst: jest.fn(async args => args.select._count ? selectInsight(args) : { id: 30 }),
+        },
+        insightEvidence: {
+          count: jest.fn(async ({ where }) => visible(where).length),
+          findMany: jest.fn(async ({ where }) =>
+            visible(where).map(journal => ({ journal: { ...journal, content: null } })),
+          ),
+        },
+      };
+      return new InsightQueryService(prisma as any);
+    }
+
+    it('excludes deleted and foreign journals from active insight counts', async () => {
+      const result = await withJournals(journals).findActive(7, 1, 10);
+      expect(result.data[0].evidenceCount).toBe(1);
+    });
+
+    it('excludes deleted and foreign journals from history counts', async () => {
+      const result = await withJournals(journals).findHistory(7, 1, 10);
+      expect(result.data[0].evidenceCount).toBe(1);
+    });
+
+    it('matches the detail count to the evidence total after a soft delete', async () => {
+      const service = withJournals(journals);
+      const detail = await service.findDetail(7, 30);
+      const evidence = await service.findEvidence(7, 30, 1, 10);
+      expect(detail.evidenceCount).toBe(1);
+      expect(evidence.meta.total).toBe(detail.evidenceCount);
+      expect(evidence.data).toHaveLength(1);
+    });
+
+    it('keeps the insight visible with zero evidence when all journals are deleted', async () => {
+      const service = withJournals([{ userId: 7, isDeleted: true }]);
+      const detail = await service.findDetail(7, 30);
+      const evidence = await service.findEvidence(7, 30, 1, 10);
+      expect(detail.evidenceCount).toBe(0);
+      expect(evidence.meta.total).toBe(0);
+      expect(evidence.data).toEqual([]);
+    });
   });
 
   it('defaults history to resolved insights', async () => {

@@ -29,7 +29,7 @@ export class InsightQueryService implements IInsightQueryService {
       this.prisma.insight.count({ where }),
       this.prisma.insight.findMany({
         where,
-        select: this.listSelect,
+        select: this.listSelect(userId),
         orderBy: [
           { lastObservedAt: 'desc' },
           { createdAt: 'desc' },
@@ -58,10 +58,13 @@ export class InsightQueryService implements IInsightQueryService {
         userId,
       },
       select: {
-        ...this.detailSelect,
-        _count: {
-          select: { evidence: true },
-        },
+        ...this.listSelect(userId),
+        startCheckpoint: true,
+        endCheckpoint: true,
+        firstObservedAt: true,
+        lastObservedAt: true,
+        periodStart: true,
+        periodEnd: true,
       },
     });
 
@@ -100,10 +103,7 @@ export class InsightQueryService implements IInsightQueryService {
     const where = {
       insightId,
       insight: { userId },
-      journal: {
-        userId,
-        isDeleted: false,
-      },
+      ...this.visibleEvidence(userId),
     };
     const [total, evidence] = await Promise.all([
       this.prisma.insightEvidence.count({ where }),
@@ -153,7 +153,7 @@ export class InsightQueryService implements IInsightQueryService {
       this.prisma.insight.count({ where }),
       this.prisma.insight.findMany({
         where,
-        select: this.listSelect,
+        select: this.listSelect(userId),
         orderBy: [
           { resolvedAt: 'desc' },
           { lastObservedAt: 'desc' },
@@ -173,38 +173,26 @@ export class InsightQueryService implements IInsightQueryService {
     );
   }
 
-  private readonly listSelect = {
-    id: true,
-    title: true,
-    content: true,
-    category: true,
-    status: true,
-    confidence: true,
-    resolvedAt: true,
-    createdAt: true,
-    updatedAt: true,
-    _count: {
-      select: { evidence: true },
-    },
-  };
+  private visibleEvidence(userId: number) {
+    return { journal: { userId, isDeleted: false } };
+  }
 
-  private readonly detailSelect = {
-    id: true,
-    title: true,
-    content: true,
-    category: true,
-    status: true,
-    confidence: true,
-    resolvedAt: true,
-    createdAt: true,
-    updatedAt: true,
-    startCheckpoint: true,
-    endCheckpoint: true,
-    firstObservedAt: true,
-    lastObservedAt: true,
-    periodStart: true,
-    periodEnd: true,
-  };
+  private listSelect(userId: number) {
+    return {
+      id: true,
+      title: true,
+      content: true,
+      category: true,
+      status: true,
+      confidence: true,
+      resolvedAt: true,
+      createdAt: true,
+      updatedAt: true,
+      _count: {
+        select: { evidence: { where: this.visibleEvidence(userId) } },
+      },
+    };
+  }
 
   private toListItem(insight: {
     id: number;
@@ -216,7 +204,7 @@ export class InsightQueryService implements IInsightQueryService {
     resolvedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
-    _count?: { evidence: number };
+    _count: { evidence: number };
   }): InsightListItemDto {
     return {
       id: insight.id,
@@ -225,7 +213,7 @@ export class InsightQueryService implements IInsightQueryService {
       category: insight.category,
       status: insight.status,
       confidence: insight.confidence,
-      evidenceCount: insight._count?.evidence ?? 0,
+      evidenceCount: insight._count.evidence,
       createdAt: insight.createdAt,
       updatedAt: insight.updatedAt,
       resolvedAt: insight.resolvedAt,
