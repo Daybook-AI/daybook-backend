@@ -2,6 +2,8 @@ import {
     Inject,
     Injectable,
     Logger,
+    OnApplicationBootstrap,
+    OnModuleDestroy,
     ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -27,8 +29,10 @@ import {
 
 @Injectable()
 export class InsightGenerationService
-    implements IInsightGenerationService
+    implements IInsightGenerationService, OnApplicationBootstrap, OnModuleDestroy
 {
+    private retryTimer?: NodeJS.Timeout;
+    private polling = false;
     private readonly logger = new Logger(
         InsightGenerationService.name,
     );
@@ -42,11 +46,75 @@ export class InsightGenerationService
         private readonly aiGenerator: IAITextGenerator,
     ) {}
 
+    onApplicationBootstrap(): void {
+        this.retryTimer = setInterval(() => {
+            void this.processDueRetries().catch(error =>
+                this.logger.error('Insight retry scan failed', error),
+            );
+        }, 5_000);
+        this.retryTimer.unref();
+    }
+
+    onModuleDestroy(): void {
+        clearInterval(this.retryTimer);
+    }
+
+    async processDueRetries(): Promise<void> {
+        if (this.polling) return;
+        this.polling = true;
+        try {
+            const runs = await this.prisma.insightGenerationRun.findMany({
+                where: {
+                    OR: [
+                        { status: GenerationStatus.RETRYING, nextRetryAt: { lte: new Date() } },
+                        // Older recovery sweeps already incremented these attempts.
+                        { status: GenerationStatus.PENDING, attemptCount: { gt: 1 } },
+                    ],
+                },
+                select: {
+                    id: true,
+                    userId: true,
+                    inputCheckpoint: true,
+                    status: true,
+                    attemptCount: true,
+                },
+                orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+                take: 4,
+            });
+            await Promise.all(runs.map(run =>
+                this.claimAndProcess(run).catch(error =>
+                    this.logger.error(`Insight retry failed for run ${run.id}`, error),
+                ),
+            ));
+        } finally {
+            this.polling = false;
+        }
+    }
+
     async processReservedRun(
         runId: number,
         userId: number,
         successfulCheckpoint: number,
     ): Promise<void> {
+        await this.claimAndProcess({
+            id: runId,
+            userId,
+            inputCheckpoint: successfulCheckpoint,
+            status: GenerationStatus.PENDING,
+            attemptCount: 1,
+        });
+    }
+
+    private async claimAndProcess(run: {
+        id: number;
+        userId: number;
+        inputCheckpoint: number;
+        status: GenerationStatus;
+        attemptCount: number;
+    }): Promise<void> {
+        const { id: runId, userId, inputCheckpoint: successfulCheckpoint, status, attemptCount } = run;
+        // Claim and increment together so competing workers cannot spend two attempts.
+        const retry = status === GenerationStatus.RETRYING;
         const workerId = randomUUID();
         const leaseMinutes = this.getPositiveNumber(
             process.env.INSIGHT_RUN_LEASE_MINUTES,
@@ -59,10 +127,16 @@ export class InsightGenerationService
             where: {
                 id: runId,
                 userId,
-                status: GenerationStatus.PENDING,
+                status,
+                attemptCount,
+                ...(retry && { nextRetryAt: { lte: new Date() } }),
             },
             data: {
                 status: GenerationStatus.PROCESSING,
+                ...(retry && { attemptCount: { increment: 1 } }),
+                nextRetryAt: null,
+                failureKind: null,
+                errorMessage: null,
                 workerId,
                 startedAt: new Date(),
                 leaseExpiresAt,

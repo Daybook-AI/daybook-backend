@@ -416,7 +416,6 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                     in: [
                         GenerationStatus.PENDING,
                         GenerationStatus.PROCESSING,
-                        GenerationStatus.RETRYING,
                     ],
                 },
                 OR: [
@@ -426,6 +425,7 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                     },
                     {
                         status: GenerationStatus.PENDING,
+                        attemptCount: 1,
                         createdAt: { lt: cutoff },
                     },
                 ],
@@ -436,36 +436,8 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                 completedAt: new Date(),
             },
         });
-        const retryResult = await this._prisma.$transaction(async (tx) => {
-            const ready = await tx.insightGenerationRun.findMany({
-                where: {
-                    status: GenerationStatus.RETRYING,
-                    nextRetryAt: { lte: new Date() },
-                },
-                select: { id: true },
-            });
-            let count = 0;
-            for (const run of ready) {
-                const updated =
-                    await tx.insightGenerationRun.updateMany({
-                        where: {
-                            id: run.id,
-                            status: GenerationStatus.RETRYING,
-                        },
-                        data: {
-                            status: GenerationStatus.PENDING,
-                            workerId: null,
-                            leaseExpiresAt: null,
-                            nextRetryAt: null,
-                            failureKind: null,
-                            attemptCount: { increment: 1 },
-                        },
-                    });
-                count += updated.count;
-            }
-            return count;
-        });
-
-        return expiredResult.count + retryResult;
+        // The generation worker claims due retries directly, including retries
+        // previously moved to PENDING whose original creation time may be old.
+        return expiredResult.count;
     }
 }
