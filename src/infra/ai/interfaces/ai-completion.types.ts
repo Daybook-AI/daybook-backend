@@ -12,6 +12,7 @@ export interface IAICompletionOptions {
     maxTokens?: number;
     usageOperation?: string;
     usageConversationId?: number;
+    usageUserId?: number;
     responseFormat?: { type: 'json_object' } | {
         type: 'json_schema';
         json_schema: {

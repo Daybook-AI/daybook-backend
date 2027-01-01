@@ -1,8 +1,5 @@
-import {
-    Injectable,
-    Logger,
-    ServiceUnavailableException,
-} from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 
@@ -14,7 +11,7 @@ import type { IAITextGenerator } from '../interfaces/ai-text-generator.interface
 
 @Injectable()
 export class NvidiaAIService implements IAITextGenerator {
-    private readonly logger = new Logger(NvidiaAIService.name);
+    private readonly logger = new AppLogger(NvidiaAIService.name);
     private readonly client: OpenAI;
     private readonly model: string;
 
@@ -64,7 +61,6 @@ export class NvidiaAIService implements IAITextGenerator {
                 outputTokens: response.usage?.completion_tokens,
             };
         } catch (error: unknown) {
-            console.log(error)
             if (error instanceof ServiceUnavailableException) {
                 throw error;
             }

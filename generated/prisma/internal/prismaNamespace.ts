@@ -398,6 +398,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   User: 'User',
+  AIUsageRecord: 'AIUsageRecord',
   Journal: 'Journal',
   EntryAnalysis: 'EntryAnalysis',
   ChatConversation: 'ChatConversation',
@@ -422,7 +423,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "journal" | "entryAnalysis" | "chatConversation" | "chatMessage" | "userMemoryProfile" | "userInsightContext" | "insight" | "insightEvidence" | "insightGenerationRun"
+    modelProps: "user" | "aIUsageRecord" | "journal" | "entryAnalysis" | "chatConversation" | "chatMessage" | "userMemoryProfile" | "userInsightContext" | "insight" | "insightEvidence" | "insightGenerationRun"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -497,6 +498,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserCountAggregateOutputType> | number
+        }
+      }
+    }
+    AIUsageRecord: {
+      payload: Prisma.$AIUsageRecordPayload<ExtArgs>
+      fields: Prisma.AIUsageRecordFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AIUsageRecordFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AIUsageRecordFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>
+        }
+        findFirst: {
+          args: Prisma.AIUsageRecordFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AIUsageRecordFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>
+        }
+        findMany: {
+          args: Prisma.AIUsageRecordFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>[]
+        }
+        create: {
+          args: Prisma.AIUsageRecordCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>
+        }
+        createMany: {
+          args: Prisma.AIUsageRecordCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AIUsageRecordCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>[]
+        }
+        delete: {
+          args: Prisma.AIUsageRecordDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>
+        }
+        update: {
+          args: Prisma.AIUsageRecordUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>
+        }
+        deleteMany: {
+          args: Prisma.AIUsageRecordDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AIUsageRecordUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AIUsageRecordUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>[]
+        }
+        upsert: {
+          args: Prisma.AIUsageRecordUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIUsageRecordPayload>
+        }
+        aggregate: {
+          args: Prisma.AIUsageRecordAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAIUsageRecord>
+        }
+        groupBy: {
+          args: Prisma.AIUsageRecordGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AIUsageRecordGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AIUsageRecordCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AIUsageRecordCountAggregateOutputType> | number
         }
       }
     }
@@ -1220,6 +1295,25 @@ export const UserScalarFieldEnum = {
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
 
 
+export const AIUsageRecordScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  conversationId: 'conversationId',
+  operation: 'operation',
+  model: 'model',
+  inputTokens: 'inputTokens',
+  outputTokens: 'outputTokens',
+  totalTokens: 'totalTokens',
+  cachedInputTokens: 'cachedInputTokens',
+  cacheWriteTokens: 'cacheWriteTokens',
+  reasoningTokens: 'reasoningTokens',
+  costUsd: 'costUsd',
+  createdAt: 'createdAt'
+} as const
+
+export type AIUsageRecordScalarFieldEnum = (typeof AIUsageRecordScalarFieldEnum)[keyof typeof AIUsageRecordScalarFieldEnum]
+
+
 export const JournalScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -1483,6 +1577,20 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'Decimal'
+ */
+export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal[]'
+ */
+export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+    
+
+
+/**
  * Reference to a field of type 'Json'
  */
 export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
@@ -1563,20 +1671,6 @@ export type EnumInsightRunFailureKindFieldRefInput<$PrismaModel> = FieldRefInput
  * Reference to a field of type 'InsightRunFailureKind[]'
  */
 export type ListEnumInsightRunFailureKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InsightRunFailureKind[]'>
-    
-
-
-/**
- * Reference to a field of type 'Decimal'
- */
-export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
-    
-
-
-/**
- * Reference to a field of type 'Decimal[]'
- */
-export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
     
 
 /**
@@ -1731,6 +1825,7 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
+  aIUsageRecord?: Prisma.AIUsageRecordOmit
   journal?: Prisma.JournalOmit
   entryAnalysis?: Prisma.EntryAnalysisOmit
   chatConversation?: Prisma.ChatConversationOmit

@@ -13,6 +13,10 @@ RECENT CONVERSATION MESSAGES
 
 {recent_messages}
 
+RELATED EARLIER MESSAGES
+{related_messages}
+These are excerpts from earlier in this conversation. Use them when relevant.
+
 The latest messages exchanged between the user and assistant.
 Use them to understand immediate context, follow-ups,
 references, and ongoing discussions.
@@ -151,6 +155,10 @@ Your task is to respond to the user's latest message while maintaining conversat
 RECENT CONVERSATION MESSAGES
 ==================================================
 {recent_messages}
+
+RELATED EARLIER MESSAGES
+{related_messages}
+These are excerpts from earlier in this conversation. Use them when relevant.
 
 ==================================================
 CONVERSATION SUMMARY

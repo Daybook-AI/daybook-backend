@@ -22,6 +22,13 @@ import { ResponseStatus } from 'src/core/enums/response-status.enum';
 
 @Injectable()
 export class AuthService implements IAuthService {
+    async deleteAccount(userId: number, password: string): Promise<void> {
+        const user = await this._userRepository.findById(userId);
+        if (!user || !await this._hashUtility.verify(user.password, password)) {
+            throw new UnauthorizedException('Current password is incorrect.');
+        }
+        await this._userRepository.deleteById(userId);
+    }
     constructor(
         private readonly _redisService: RedisService,
         private readonly _configService: ConfigService,
@@ -219,9 +226,8 @@ export class AuthService implements IAuthService {
     async generatePasswordResetToken(email: string): Promise<void> {
         const user = await this._userRepository.findByEmail(email);
 
-        if (!user) {
-            throw new NotFoundException(ErrorMessagesEnum.EmailNotExist);
-        }
+        // Return the same response for unknown addresses to prevent account enumeration.
+        if (!user || !user.isActive) return;
 
         const resetToken = crypto.randomBytes(32).toString('hex');
         const hashedToken = crypto
@@ -239,11 +245,12 @@ export class AuthService implements IAuthService {
             throw new InternalServerErrorException(ErrorMessagesEnum.ResetLinkFailed);
         }
 
-        const frontendUrl = this._configService.get<string>('FRONTEND_URL');
-        const resetUrl = `${frontendUrl}/auth/reset-password?token=${hashedToken}`;
+        const frontendUrl = this._configService.getOrThrow<string>('FRONTEND_URL');
+        const resetUrl = new URL('/auth/reset-password', frontendUrl);
+        resetUrl.searchParams.set('token', resetToken);
 
         try {
-            await this._emailService.sendPasswordResetEmail(email, resetUrl);
+            await this._emailService.sendPasswordResetEmail(email, resetUrl.toString());
         } catch {
             await this._redisService.del(`forgotPassword:${hashedToken}`);
 
@@ -279,13 +286,15 @@ export class AuthService implements IAuthService {
 
         const hashedPassword = await this._hashUtility.hash(password);
 
+        // Consume before updating so concurrent submissions cannot reuse the link.
+        if (await this._redisService.del(redisKey) !== 1) {
+            throw new BadRequestException(ErrorMessagesEnum.ResentLinkExpired);
+        }
         const updatedUser = await this._userRepository.updatePasswordById(userId, hashedPassword);
 
         if (!updatedUser) {
             throw new InternalServerErrorException(ErrorMessagesEnum.InternalServerErrorException);
         }
-
-        await this._redisService.del(redisKey);
 
         return true;
     }

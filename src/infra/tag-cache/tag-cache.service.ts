@@ -1,3 +1,4 @@
+import { AppLogger } from 'src/core/logging/app-logger';
 import { Injectable } from "@nestjs/common";
 import { RedisService } from "src/core/config/redis/redis.service";
 import { ITagCacheService } from "src/infra/tag-cache/tag-cache.interface";
@@ -5,6 +6,7 @@ import { normalizeForCache } from "src/infra/tag-cache/tag-cache.util";
 
 @Injectable()
 export class TagCacheService implements ITagCacheService {
+    private readonly logger = new AppLogger(TagCacheService.name);
     private readonly localCache = new Map<string, { tags: string[]; expires: number }>();
     private readonly LOCAL_MAX = 10_000;
     private readonly LOCAL_TTL = 300_000;
@@ -40,7 +42,7 @@ export class TagCacheService implements ITagCacheService {
 
         this.setLocal(normKey, tags);
         this._redis.setEx(`tags:${normKey}`, ttlSeconds, JSON.stringify(tags))
-            .catch(err => console.log('Redis set failed', err));
+            .catch(() => this.logger.warn('Redis set failed'));
     }
 
     private setLocal(key: string, tags: string[]): void {

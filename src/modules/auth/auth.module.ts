@@ -12,6 +12,7 @@ import { JwtUtility } from 'src/core/utility/implementation/jwt.utility';
 import { EmailService } from 'src/infra/implementation/email.service';
 import { OtpService } from 'src/infra/implementation/otp.service';
 import { AuthController } from 'src/modules/auth/controllers/auth.controller';
+import { LoginRateLimitGuard } from './login-rate-limit.guard';
 import { AuthService } from 'src/modules/auth/services/implementation/auth.service.ts.service';
 
 @Module({
@@ -19,6 +20,7 @@ import { AuthService } from 'src/modules/auth/services/implementation/auth.servi
     controllers: [AuthController],
     providers: [
         AuthService,
+        LoginRateLimitGuard,
         EmailService,
         OtpService,
 

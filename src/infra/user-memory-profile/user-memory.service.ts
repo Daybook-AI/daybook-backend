@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Inject, Injectable } from "@nestjs/common";
 import { Journal } from "generated/prisma/browser";
 import { IUserMemoryProfileRepository } from "src/core/repositories/interface/user-memory-repo.interface";
 import { USER_MEMORY_PROFILE_REPOSITORY } from "src/core/tokens/repository.token";
@@ -12,7 +13,7 @@ import { AIMessageRole } from "src/core/enums/ai-message-role.enum";
 
 @Injectable()
 export class UserMemoryService implements IUserMemoryService {
-    private readonly logger = new Logger(UserMemoryService.name);
+    private readonly logger = new AppLogger(UserMemoryService.name);
 
     constructor(
         @Inject(AI_TEXT_GENERATOR)
@@ -30,7 +31,7 @@ export class UserMemoryService implements IUserMemoryService {
             .replace('{existing_facts}', JSON.stringify(existingFacts?.facts ?? []))
             .replace('{journal_text}', plainText)
 
-        const mergedFacts = await this._extractAndMergeFacts(prompt);
+        const mergedFacts = await this._extractAndMergeFacts(prompt, userId);
 
         try {
             await this._userMemoryProfileRepository.updateFactsByUserId(userId, mergedFacts);
@@ -44,7 +45,7 @@ export class UserMemoryService implements IUserMemoryService {
         return userMemoryProfile?.facts ?? [];
     }
 
-    private async _extractAndMergeFacts(prompt: string): Promise<string[]> {
+    private async _extractAndMergeFacts(prompt: string, userId: number): Promise<string[]> {
         const messages: IAIMessage[] = [
             {
                 role: AIMessageRole.System,
@@ -54,14 +55,13 @@ export class UserMemoryService implements IUserMemoryService {
 
         const response = await this._aiTextGenerator.generate({
             messages,
-            options: { temperature: 0.1, maxTokens: 800, usageOperation: 'journal.memory' }
+            options: { temperature: 0.1, maxTokens: 800, usageOperation: 'journal.memory', usageUserId: userId }
         });
 
         try {
             return this._parseFactsResponse(response.content);
         } catch (error) {
-            this.logger.error(`Failed to parse AI response as JSON: ${error instanceof Error ? error.message : 'Unknown error'}`);
-            this.logger.debug(`Raw response: ${response.content}`);
+            this.logger.error('Failed to parse AI response as JSON');
 
             // Fallback: attempt to extract facts from partial/truncated response
             return this._extractFactsFromPartialResponse(response.content);

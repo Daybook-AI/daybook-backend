@@ -48,3 +48,9 @@ export class ChangePasswordDto extends PasswordDto {
     @IsNotEmpty({ message: 'Reset token is required.' })
     token!: string;
 }
+
+export class DeleteAccountDto {
+    @IsString()
+    @IsNotEmpty()
+    password!: string;
+}

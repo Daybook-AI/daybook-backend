@@ -1,11 +1,13 @@
-import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Patch, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpException, Inject, Param, ParseIntPipe, Patch, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { IApiResponse } from 'src/core/common/interface';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
+import { AiRateLimit } from 'src/core/security/ai-rate-limit.guard';
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { CHAT_SERVICE } from 'src/core/tokens/service.token';
 import { NewMessageDto } from 'src/modules/chat/dtos/chat.dto';
 import { IChatService } from 'src/modules/chat/services/interfaces/chat-service.interface';
+import { AIProviderUnavailableError } from 'src/infra/ai/providers/ai-provider-unavailable.error';
 
 @Controller('chat')
 export class ChatController {
@@ -16,6 +18,7 @@ export class ChatController {
     ) { }
 
     @Post('message')
+    @AiRateLimit('chat')
     async sendOrCreateConversations(
         @CurrentUser('sub') userId: number,
         @Body() newMessageDto: NewMessageDto,
@@ -28,6 +31,7 @@ export class ChatController {
     }
 
     @Post('message/stream')
+    @AiRateLimit('chat')
     async streamMessage(
         @CurrentUser('sub') userId: number,
         @Body() newMessageDto: NewMessageDto,
@@ -65,10 +69,13 @@ export class ChatController {
             );
         } catch (error: unknown) {
             if (!abortController.signal.aborted) {
-                const message =
-                    error instanceof Error
-                        ? error.message
-                        : 'Something went wrong while streaming.';
+                if (error instanceof AIProviderUnavailableError) {
+                    writeEvent('error', { message: error.message, kind: error.kind, retryAfter: error.retryAfterSeconds });
+                    return;
+                }
+                const message = error instanceof HttpException && error.getStatus() < 500
+                    ? error.message
+                    : 'Something went wrong while streaming. Please try again.';
                 writeEvent('error', { message });
             }
         } finally {

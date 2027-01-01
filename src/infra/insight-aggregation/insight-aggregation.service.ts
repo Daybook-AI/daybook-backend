@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Inject, Injectable } from '@nestjs/common';
 import {
     EntryAnalysisWithJournal,
     IUserInsightContextRepository,
@@ -24,7 +25,7 @@ const FALLBACK_INTERVAL_DAYS = 30;
 
 @Injectable()
 export class InsightAggregationService implements IInsightAggregationService {
-    private readonly _logger = new Logger(InsightAggregationService.name);
+    private readonly _logger = new AppLogger(InsightAggregationService.name);
 
     constructor(
         @Inject(USER_INSIGHT_CONTEXT_REPOSITORY)

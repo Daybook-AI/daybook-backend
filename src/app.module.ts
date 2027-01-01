@@ -16,6 +16,7 @@ import { HealthController } from 'src/health/db-connect';
 import { InsightsModule } from 'src/modules/insights/insights.module';
 import { AnalyticsModule } from 'src/modules/analytics/analytics.module';
 import { AIModule } from './infra/ai/ai.module';
+import { MonitoringModule } from './monitoring/monitoring.module';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { AIModule } from './infra/ai/ai.module';
     PrismaModule,
     RedisModule,
     AIModule,
+    MonitoringModule,
 
     AuthModule,
 

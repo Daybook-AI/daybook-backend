@@ -1,11 +1,5 @@
-import {
-    Inject,
-    Injectable,
-    Logger,
-    OnApplicationBootstrap,
-    OnModuleDestroy,
-    ServiceUnavailableException,
-} from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Inject, Injectable, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
 import { IAITextGenerator } from 'src/infra/ai/interfaces/ai-text-generator.interface';
@@ -22,6 +16,7 @@ import {
     INSIGHT_PROMPT_VERSION,
 } from './insight-generation.config';
 import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+import { AIProviderUnavailableError } from 'src/infra/ai/providers/ai-provider-unavailable.error';
 import {
     GenerationStatus,
     InsightRunFailureKind,
@@ -33,7 +28,7 @@ export class InsightGenerationService
 {
     private retryTimer?: NodeJS.Timeout;
     private polling = false;
-    private readonly logger = new Logger(
+    private readonly logger = new AppLogger(
         InsightGenerationService.name,
     );
 
@@ -69,6 +64,8 @@ export class InsightGenerationService
                         { status: GenerationStatus.RETRYING, nextRetryAt: { lte: new Date() } },
                         // Older recovery sweeps already incremented these attempts.
                         { status: GenerationStatus.PENDING, attemptCount: { gt: 1 } },
+                        { status: GenerationStatus.PENDING, attemptCount: 1, createdAt: { lt: new Date(Date.now() - 30_000) } },
+                        { status: GenerationStatus.PROCESSING, leaseExpiresAt: { lt: new Date() } },
                     ],
                 },
                 select: {
@@ -77,18 +74,34 @@ export class InsightGenerationService
                     inputCheckpoint: true,
                     status: true,
                     attemptCount: true,
+                    maxAttempts: true,
+                    workerId: true,
                 },
                 orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
                 take: 4,
             });
             await Promise.all(runs.map(run =>
-                this.claimAndProcess(run).catch(error =>
+                (run.status === GenerationStatus.PROCESSING
+                    ? this.recoverExpiredClaim(run)
+                    : this.claimAndProcess(run)).catch(error =>
                     this.logger.error(`Insight retry failed for run ${run.id}`, error),
                 ),
             ));
         } finally {
             this.polling = false;
         }
+    }
+
+    private async recoverExpiredClaim(run: { id: number; userId: number; workerId: string | null; attemptCount: number; maxAttempts: number }): Promise<void> {
+        const canRetry = run.attemptCount < run.maxAttempts;
+        await this.prisma.insightGenerationRun.updateMany({
+            where: { id: run.id, userId: run.userId, status: GenerationStatus.PROCESSING,
+                workerId: run.workerId, leaseExpiresAt: { lt: new Date() } },
+            data: { status: canRetry ? GenerationStatus.RETRYING : GenerationStatus.FAILED,
+                nextRetryAt: canRetry ? new Date() : null, leaseExpiresAt: null, workerId: null,
+                failureKind: canRetry ? InsightRunFailureKind.RETRYABLE : InsightRunFailureKind.PERMANENT,
+                errorMessage: 'Generation worker lease expired', completedAt: canRetry ? null : new Date() },
+        });
     }
 
     async processReservedRun(
@@ -102,6 +115,7 @@ export class InsightGenerationService
             inputCheckpoint: successfulCheckpoint,
             status: GenerationStatus.PENDING,
             attemptCount: 1,
+            maxAttempts: 2,
         });
     }
 
@@ -111,10 +125,19 @@ export class InsightGenerationService
         inputCheckpoint: number;
         status: GenerationStatus;
         attemptCount: number;
+        maxAttempts: number;
     }): Promise<void> {
         const { id: runId, userId, inputCheckpoint: successfulCheckpoint, status, attemptCount } = run;
         // Claim and increment together so competing workers cannot spend two attempts.
         const retry = status === GenerationStatus.RETRYING;
+        if ((retry && attemptCount >= run.maxAttempts) || attemptCount > run.maxAttempts) {
+            await this.prisma.insightGenerationRun.updateMany({
+                where: { id: runId, userId, status, attemptCount },
+                data: { status: GenerationStatus.FAILED, nextRetryAt: null, completedAt: new Date(),
+                    failureKind: InsightRunFailureKind.PERMANENT, errorMessage: 'Insight retry limit reached' },
+            });
+            return;
+        }
         const workerId = randomUUID();
         const leaseMinutes = this.getPositiveNumber(
             process.env.INSIGHT_RUN_LEASE_MINUTES,
@@ -155,64 +178,32 @@ export class InsightGenerationService
                     successfulCheckpoint,
                 );
 
-            await this.prisma.insightGenerationRun.update({
-                where: { id: runId },
+            const metadataClaim = await this.prisma.insightGenerationRun.updateMany({
+                where: { id: runId, userId, status: GenerationStatus.PROCESSING, workerId,
+                    leaseExpiresAt: { gt: new Date() } },
                 data: {
                     contextVersion: context.contextVersion,
                     promptVersion: INSIGHT_PROMPT_VERSION,
                     modelUsed: null,
                 },
             });
+            if (metadataClaim.count !== 1) return;
 
-            let aiResult:
-                | Awaited<ReturnType<IAITextGenerator['generate']>>
-                | null = null;
-            let parsedResponse:
-                | ReturnType<InsightResponseValidator['parseJsonResponse']>
-                | null = null;
-            let recoverableError: Error | null = null;
-
-            for (let attempt = 1; attempt <= 2; attempt++) {
-                try {
-                    aiResult = await this.aiGenerator.generate({
-                        messages: [
-                            {
-                                role: AIMessageRole.System,
-                                content: INSIGHT_GENERATION_PROMPT,
-                            },
-                            {
-                                role: AIMessageRole.User,
-                                content: JSON.stringify(context),
-                            },
-                        ],
-                        options: {
-                            temperature: 0.2,
-                            maxTokens: this.getOutputTokenBudget(),
-                            usageOperation: 'insight.generate',
-                            responseFormat: { type: 'json_object' },
-                        },
-                    });
-                    recoverableError = null;
-                    break;
-                } catch (error: unknown) {
-                    recoverableError =
-                        error instanceof Error
-                            ? error
-                            : new Error('AI_GENERATION_FAILED');
-                    if (attempt < 2) {
-                        await this.wait(250 * attempt);
-                    }
-                }
-            }
-
-            if (!aiResult) {
-                throw recoverableError ??
-                    new ServiceUnavailableException(
-                        'AI insight generation failed',
-                    );
-            }
-            parsedResponse =
-                this.validator.parseJsonResponse(aiResult.content);
+            // Provider transport retries are bounded separately. The run controls generation attempts.
+            const aiResult = await this.aiGenerator.generate({
+                messages: [
+                    { role: AIMessageRole.System, content: INSIGHT_GENERATION_PROMPT },
+                    { role: AIMessageRole.User, content: JSON.stringify(context) },
+                ],
+                options: {
+                    temperature: 0.2,
+                    maxTokens: this.getOutputTokenBudget(),
+                    usageOperation: 'insight.generate',
+                    usageUserId: userId,
+                    responseFormat: { type: 'json_object' },
+                },
+            });
+            const parsedResponse = this.validator.parseJsonResponse(aiResult.content);
 
             const availableJournalIds = [
                 ...new Set([
@@ -229,14 +220,16 @@ export class InsightGenerationService
                     availableJournalIds,
                 );
 
-            await this.prisma.insightGenerationRun.update({
-                where: { id: runId },
+            const renewed = await this.prisma.insightGenerationRun.updateMany({
+                where: { id: runId, userId, status: GenerationStatus.PROCESSING, workerId,
+                    leaseExpiresAt: { gt: new Date() } },
                 data: {
                     leaseExpiresAt: new Date(
                         Date.now() + leaseMinutes * 60 * 1000,
                     ),
                 },
             });
+            if (renewed.count !== 1) return;
 
             await this.processor.processAndComplete(validated.decisions, {
                 runId,
@@ -265,9 +258,12 @@ export class InsightGenerationService
                 },
             });
             const message = this.getSafeErrorMessage(error);
+            const providerFailure = error instanceof AIProviderUnavailableError ? error : undefined;
             const permanent =
                 message === 'INVALID_JSON' ||
-                message === 'INVALID_RESPONSE_SCHEMA';
+                message === 'INVALID_RESPONSE_SCHEMA' ||
+                (providerFailure?.kind === 'quota' && !providerFailure.retryAfterSeconds) ||
+                (providerFailure?.retryAfterSeconds ?? 0) > 86_400;
             const retryable =
                 !permanent &&
                 (run?.attemptCount ?? 1) <
@@ -291,11 +287,8 @@ export class InsightGenerationService
                     nextRetryAt: retryable
                         ? new Date(
                             Date.now() +
-                                1000 *
-                                    Math.pow(
-                                        2,
-                                        run?.attemptCount ?? 1,
-                                    ),
+                                Math.max(1000 * Math.pow(2, run?.attemptCount ?? 1),
+                                    (providerFailure?.retryAfterSeconds ?? 0) * 1000),
                         )
                         : null,
                     completedAt: retryable
@@ -342,9 +335,4 @@ export class InsightGenerationService
         return 'AI insight generation failed';
     }
 
-    private async wait(milliseconds: number): Promise<void> {
-        await new Promise((resolve) =>
-            setTimeout(resolve, milliseconds),
-        );
-    }
 }

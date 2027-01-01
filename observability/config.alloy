@@ -1,0 +1,27 @@
+loki.source.file "daybook" {
+  targets = [{
+    __path__ = "/var/log/daybook/application-*.log",
+    job = "daybook-backend",
+  }]
+  forward_to = [loki.process.daybook.receiver]
+}
+
+loki.process "daybook" {
+  stage.json {
+    expressions = { level = "level", timestamp = "timestamp" }
+  }
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -1,6 +1,7 @@
 import { ChatMessage, ChatRole } from 'generated/prisma/client';
 
 export interface IChatMessageRepository {
+    findMatchingOlderMessages(conversationId: number, terms: string[], excludedIds: number[], take: number): Promise<ChatMessage[]>;
     create(
         conversationId: number,
         role: ChatRole,

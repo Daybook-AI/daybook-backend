@@ -59,7 +59,7 @@ export interface IUserInsightContextRepository {
         userId: number,
         inputCheckpoint: number,
         triggerReason: InsightGenerationTriggerReason,
-        workerId?: string,
+        latestAnalysisCheckpoint: number,
     ): Promise<InsightGenerationReservation>;
     recoverExpiredRuns(cutoff: Date): Promise<number>;
 }

@@ -1,4 +1,5 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { EntryAnalysis } from 'generated/prisma/client';
 import { IResponse } from 'src/core/common/interface';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
@@ -27,7 +28,7 @@ import { InsightGenerationTriggerReason } from 'src/core/enums/insight.enum';
 
 @Injectable()
 export class EntryAnalysisService implements IEntryAnalysisService {
-    private readonly logger = new Logger(EntryAnalysisService.name);
+    private readonly logger = new AppLogger(EntryAnalysisService.name);
     constructor(
         @Inject(AI_TEXT_GENERATOR)
         private readonly _aiTextGenerator: IAITextGenerator,
@@ -134,6 +135,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
                 temperature: 0.3,
                 maxTokens: 1_000,
                 usageOperation: 'journal.analysis',
+                usageUserId: userId,
             },
         });
 

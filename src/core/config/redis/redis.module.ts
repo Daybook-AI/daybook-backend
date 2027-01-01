@@ -1,3 +1,4 @@
+import { AppLogger } from 'src/core/logging/app-logger';
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
@@ -20,11 +21,11 @@ import { RedisService } from 'src/core/config/redis/redis.service';
                 const redis = new Redis(redisUrl);
 
                 redis.on('connect', () => {
-                    console.log('Redis connected');
+                    new AppLogger('Redis').log('Redis connected');
                 });
 
-                redis.on('error', (error) => {
-                    console.error('Redis error:', error);
+                redis.on('error', () => {
+                    new AppLogger('Redis').error('Redis connection error');
                 });
 
                 return redis;

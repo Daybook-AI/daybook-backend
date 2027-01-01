@@ -1,3 +1,4 @@
+import { AppLogger } from 'src/core/logging/app-logger';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { IResponse } from 'src/core/common/interface';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
@@ -15,6 +16,7 @@ import { ResponseStatus } from 'src/core/enums/response-status.enum';
 
 @Injectable()
 export class JournalService implements IJournalService {
+    private readonly logger = new AppLogger(JournalService.name);
     constructor(
         @Inject(JOURNAL_REPOSITORY)
         private readonly _journalRepository: IJournalRepository,
@@ -40,7 +42,7 @@ export class JournalService implements IJournalService {
         const journal = await this._journalRepository.create(journalData);
 
         void this._userMemoryService.extractAndStoreFacts(userId, journal)
-            .catch(error => console.warn(error));
+            .catch(() => this.logger.warn('Journal memory extraction failed'));
 
         return {
             status: ResponseStatus.Success,

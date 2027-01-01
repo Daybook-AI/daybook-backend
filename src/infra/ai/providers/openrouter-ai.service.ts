@@ -1,11 +1,7 @@
-import {
-    Injectable,
-    Logger,
-    ServiceUnavailableException,
-} from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
-import { setTimeout as delay } from 'node:timers/promises';
 
 import type {
     IAICompletionRequest,
@@ -18,6 +14,10 @@ import type {
 import type { IAITextGenerator } from '../interfaces/ai-text-generator.interface';
 import { parseModelProfiles, resolveModelSettings } from './openrouter-model-profile';
 import { EmptyAIResponseError } from './empty-ai-response.error';
+import { withAIRetry } from './ai-retry-policy';
+import { AIProviderUnavailableError } from './ai-provider-unavailable.error';
+import { AIUsageRecorder } from '../ai-usage-recorder';
+import { MonitoringTelemetry } from 'src/monitoring/monitoring-telemetry.service';
 
 const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
@@ -40,7 +40,7 @@ interface OpenRouterErrorDetails {
 
 @Injectable()
 export class OpenRouterAIService implements IAITextGenerator {
-    private readonly logger = new Logger(OpenRouterAIService.name);
+    private readonly logger = new AppLogger(OpenRouterAIService.name);
     private client?: OpenAI;
     private readonly model: string;
     private readonly fallbackModel?: string;
@@ -50,7 +50,11 @@ export class OpenRouterAIService implements IAITextGenerator {
     private healthCache?: { available: boolean; expiresAt: number };
     private generationUnavailableUntil = 0;
 
-    constructor(private readonly configService: ConfigService) {
+    constructor(
+        private readonly configService: ConfigService,
+        @Optional() private readonly usageRecorder?: AIUsageRecorder,
+        @Optional() private readonly monitoring?: MonitoringTelemetry,
+    ) {
         this.model =
             this.configService.get<string>('OPENROUTER_MODEL') || DEFAULT_MODEL;
         const fallback = this.configService.get<string>('OPENROUTER_CHAT_FALLBACK_MODEL')?.trim();
@@ -116,6 +120,7 @@ export class OpenRouterAIService implements IAITextGenerator {
     }
 
     private recordGenerationFailure(error: unknown, operation?: string): void {
+        this.monitoring?.record(operation, false);
         if (error instanceof EmptyAIResponseError) return;
         const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
         const source = (error as OpenRouterErrorDetails | null)?.error?.metadata?.limit_source;
@@ -125,11 +130,12 @@ export class OpenRouterAIService implements IAITextGenerator {
         if (error instanceof ServiceUnavailableException || status === undefined || status === 401 ||
             status === 402 || status === 403 || status === 404 || status === 429 ||
             (typeof status === 'number' && status >= 500)) {
-            this.generationUnavailableUntil = Date.now() + 5 * 60_000;
+            this.generationUnavailableUntil = Date.now() + 15_000;
         }
     }
 
     private recordGenerationSuccess(operation?: string): void {
+        this.monitoring?.record(operation, true);
         if (this.isBackgroundOperation(operation)) return;
         this.generationUnavailableUntil = 0;
         this.healthCache = { available: true, expiresAt: Date.now() + 60_000 };
@@ -140,7 +146,7 @@ export class OpenRouterAIService implements IAITextGenerator {
             const { response, requestedModel } = await this.createCompletion(request);
             const model = response.model || requestedModel;
             const usage = this.readUsage(response.usage);
-            this.logUsage(request, model, response.usage, usage);
+            await this.logUsage(request, model, response.usage, usage);
             const content = response.choices[0]?.message?.content;
 
             if (typeof content !== 'string' || !content.trim()) {
@@ -213,7 +219,7 @@ export class OpenRouterAIService implements IAITextGenerator {
             }
 
             const usage = this.readUsage(reportedUsage);
-            this.logUsage(request, resolvedModel, reportedUsage, usage);
+            await this.logUsage(request, resolvedModel, reportedUsage, usage);
             if (!emittedAnyText && !signal?.aborted) {
                 throw new EmptyAIResponseError(resolvedModel, inputTokens, outputTokens, usage, finishReason);
             }
@@ -253,62 +259,53 @@ export class OpenRouterAIService implements IAITextGenerator {
     }
 
     private async createCompletion(request: IAICompletionRequest) {
-        const create = (model: string) => this.getClient().chat.completions.create({
+        const signal = AbortSignal.timeout(60_000);
+        const create = (model: string, requestSignal: AbortSignal) => this.getClient().chat.completions.create({
             ...this.requestParameters(request, model),
             stream: request.stream ?? false,
             ...(request.options?.responseFormat?.type === 'json_schema' ? {
                 provider: { require_parameters: true },
                 plugins: [{ id: 'response-healing' }],
             } : {}),
-        });
+        }, { signal: requestSignal });
         try {
-            return { response: await create(this.model), requestedModel: this.model };
+            const response = await withAIRetry(s => create(this.model, s), {
+                shouldRetry: error => !(request.options?.usageOperation === 'journal.analysis' && this.fallbackModel && this.isUpstreamRateLimit(error)),
+                signal, onRetry: ms => this.logger.warn(`Retrying ${request.options?.usageOperation ?? 'generation'} in ${ms}ms.`),
+            });
+            return { response, requestedModel: this.model };
         } catch (error: unknown) {
             if (request.options?.usageOperation !== 'journal.analysis' || !this.fallbackModel ||
                 !this.isUpstreamRateLimit(error)) {
                 throw error;
             }
             this.logger.warn(`Journal analysis model ${this.model} is rate-limited upstream; trying configured fallback ${this.fallbackModel}.`);
-            return { response: await create(this.fallbackModel), requestedModel: this.fallbackModel };
+            return { response: await create(this.fallbackModel, signal), requestedModel: this.fallbackModel };
         }
     }
 
     private async openStream(request: IAIStreamRequest, signal?: AbortSignal) {
-        const create = (model = this.model) => this.getClient().chat.completions.create({
+        const deadline = AbortSignal.timeout(60_000);
+        const streamSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+        const create = (model: string, requestSignal?: AbortSignal) => this.getClient().chat.completions.create({
             ...this.requestParameters(request, model),
             stream: request.stream,
             stream_options: { include_usage: true },
-        }, { signal });
+        }, { signal: requestSignal });
         try {
-            return { stream: await create(), requestedModel: this.model };
+            const stream = await withAIRetry(s => create(this.model, s), {
+                shouldRetry: error => !(request.options?.usageOperation === 'chat.reply' && this.fallbackModel && this.isUpstreamRateLimit(error)),
+                signal: streamSignal, onRetry: ms => this.logger.warn(`Stream startup retry in ${ms}ms.`),
+            });
+            return { stream, requestedModel: this.model };
         } catch (error: unknown) {
             if (!signal?.aborted && request.options?.usageOperation === 'chat.reply' && this.fallbackModel &&
                 this.isUpstreamRateLimit(error)) {
                 this.logger.warn(`Chat model ${this.model} is rate-limited upstream; trying configured fallback ${this.fallbackModel}.`);
-                return { stream: await create(this.fallbackModel), requestedModel: this.fallbackModel };
+                return { stream: await create(this.fallbackModel, streamSignal), requestedModel: this.fallbackModel };
             }
-            const retryDelay = this.rateLimitRetryDelay(error);
-            if (retryDelay === undefined || signal?.aborted) throw error;
-            this.logger.warn(`AI stream rate-limited before output; retrying once in ${retryDelay}ms.`);
-            await delay(retryDelay, undefined, { signal });
-            return { stream: await create(), requestedModel: this.model };
+            throw error;
         }
-    }
-
-    private rateLimitRetryDelay(error: unknown): number | undefined {
-        if (!error || typeof error !== 'object') return undefined;
-        const { status, headers, error: body } = error as OpenRouterErrorDetails;
-        if (status !== 429) return undefined;
-        const source = body?.metadata?.limit_source;
-        if (source && source !== 'upstream_provider_shared_pool' && source !== 'openrouter_free_tier_per_minute') {
-            return undefined;
-        }
-        const retryAfter = headers?.get?.('retry-after');
-        const seconds = retryAfter == null ? body?.metadata?.retry_after_seconds : Number(retryAfter);
-        const retryMs = seconds == null
-            ? (source === 'openrouter_free_tier_per_minute' ? Infinity : 1000)
-            : Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter ?? '') - Date.now();
-        return Number.isFinite(retryMs) && retryMs <= 3000 ? Math.max(retryMs, 250) : undefined;
     }
 
     private requestParameters(request: IAIGenerationRequest, model = this.model) {
@@ -332,8 +329,9 @@ export class OpenRouterAIService implements IAITextGenerator {
         };
     }
 
-    private logUsage(request: IAIGenerationRequest, model: string, raw?: OpenRouterUsage | null, usage?: IAIUsage): void {
+    private async logUsage(request: IAIGenerationRequest, model: string, raw?: OpenRouterUsage | null, usage?: IAIUsage): Promise<void> {
         if (!request.options?.usageOperation) return;
+        await this.usageRecorder?.record(request, model, raw?.prompt_tokens, raw?.completion_tokens, usage);
         this.logger.log(JSON.stringify({
             operation: request.options.usageOperation,
             conversationId: request.options.usageConversationId,
@@ -354,17 +352,20 @@ export class OpenRouterAIService implements IAITextGenerator {
 
     private unavailable(error: unknown): ServiceUnavailableException {
         const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+        const details = error as OpenRouterErrorDetails & { name?: string };
+        const source = details?.error?.metadata?.limit_source;
+        const header = details?.headers?.get?.('retry-after');
+        const rawDelay = details?.error?.metadata?.retry_after_seconds ?? (header ? Number(header) : undefined);
+        const retryAfter = typeof rawDelay === 'number' && Number.isFinite(rawDelay) && rawDelay > 0
+            ? Math.ceil(rawDelay) : undefined;
         if (status === 429) {
-            const source = (error as OpenRouterErrorDetails).error?.metadata?.limit_source;
-            if (source === 'upstream_provider_shared_pool') {
-                return new ServiceUnavailableException('The AI provider is temporarily rate-limited by its upstream model provider. Please try again shortly.');
-            }
-            if (source?.startsWith('openrouter_free_tier_') && source.includes('daily')) {
-                return new ServiceUnavailableException('The OpenRouter free-model daily request limit has been reached. Please try again after it resets.');
-            }
-            return new ServiceUnavailableException('The AI provider is temporarily rate-limited. Please try again shortly.');
+            return new AIProviderUnavailableError(source?.includes('daily') || source?.includes('quota') ? 'quota' : 'rate_limit', retryAfter);
         }
-        return new ServiceUnavailableException('AI analysis is temporarily unavailable. Please try again.');
+        if (status === 402) return new AIProviderUnavailableError('quota', retryAfter);
+        if (details?.name === 'APIConnectionTimeoutError' || details?.name === 'TimeoutError' || status === 408) {
+            return new AIProviderUnavailableError('timeout', retryAfter);
+        }
+        return new AIProviderUnavailableError('unavailable', retryAfter);
     }
 
     private getClient(): OpenAI {

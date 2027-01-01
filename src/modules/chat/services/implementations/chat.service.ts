@@ -1,4 +1,5 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException, } from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { BadRequestException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { ChatRole } from 'generated/prisma/enums';
@@ -37,9 +38,7 @@ import { aggregateChatUsage, usageStage } from './chat-usage';
 
 @Injectable()
 export class ChatService implements IChatService {
-
-    private readonly logger = new Logger(ChatService.name);
-
+    private readonly logger = new AppLogger(ChatService.name);
     private readonly CHAT_HISTORY_LIMIT: number;
 
     constructor(
@@ -250,15 +249,18 @@ export class ChatService implements IChatService {
 
         const userMemoryFacts = await this._userMemoryService.getAllFacts(userId) ?? [];
 
-        const tagGeneration = await this._generateTagsCurrentForMessage(userMessage.content, conversation.id);
+        const tagGeneration = await this._generateTagsCurrentForMessage(userMessage.content, conversation.id, userId);
         const tagsFromLastMessage = tagGeneration.tags;
         if (tagGeneration.cacheable !== false) await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
 
         const relevantJournalEntries = await this._getJournalContext(userId, tagsFromLastMessage) ?? [];
 
         const conversationSummary = conversation.summary ?? '';
+        const related = await this._findRelatedMessages(conversation.id, userMessage.content, recentMessages.map(m => m.id));
+        this._logContextSizes(conversation.id, { history, related, conversationSummary, userMemoryFacts, relevantJournalEntries });
 
         const prompt = CHAT_SYSTEM_PROMPT
+            .replace('{related_messages}', JSON.stringify(related))
             .replace('{recent_messages}', JSON.stringify(history))
             .replace('{conversation_summary}', JSON.stringify(conversationSummary))
             .replace('{user_memory}', JSON.stringify(userMemoryFacts))
@@ -280,6 +282,7 @@ export class ChatService implements IChatService {
                 temperature: 0.7,
                 maxTokens: 1_000,
                 usageOperation: 'chat.reply',
+                usageUserId: userId,
                 usageConversationId: conversation.id,
             },
         });
@@ -327,7 +330,7 @@ export class ChatService implements IChatService {
         }
 
         this._conversationSummaryService.updateSummary(conversation.id)
-            .catch(err => console.log('Failed to update conversation summary', err));
+            .catch(() => this.logger.warn('Failed to update conversation summary'));
 
         const usage = aggregateChatUsage([usageStage('tags', tagGeneration), usageStage('reply', response)]);
 
@@ -395,7 +398,7 @@ export class ChatService implements IChatService {
                 this.CHAT_HISTORY_LIMIT,
             ),
             this._userMemoryService.getAllFacts(userId).then((facts) => facts ?? []),
-            this._generateTagsCurrentForMessage(userMessage.content, conversation.id),
+            this._generateTagsCurrentForMessage(userMessage.content, conversation.id, userId),
         ]);
 
         const history = recentMessages
@@ -411,7 +414,11 @@ export class ChatService implements IChatService {
         if (tagGeneration.cacheable !== false) await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
         const relevantJournalEntries = (await this._getJournalContext(userId, tagsFromLastMessage)) ?? [];
 
+        const related = await this._findRelatedMessages(conversation.id, userMessage.content, recentMessages.map(m => m.id));
+        this._logContextSizes(conversation.id, { history, related, conversationSummary: conversation.summary, userMemoryFacts, relevantJournalEntries });
+
         const prompt = CHAT_STREAM_SYSTEM_PROMPT
+            .replace('{related_messages}', JSON.stringify(related))
             .replace('{recent_messages}', JSON.stringify(history))
             .replace('{conversation_summary}', JSON.stringify(conversation.summary ?? ''))
             .replace('{user_memory}', JSON.stringify(userMemoryFacts))
@@ -430,7 +437,7 @@ export class ChatService implements IChatService {
                 { role: AIMessageRole.System, content: prompt },
                 { role: AIMessageRole.User, content: userMessage.content.toString() },
             ],
-            options: { temperature: 0.7, maxTokens: 1_000, usageOperation: 'chat.reply', usageConversationId: conversation.id },
+            options: { temperature: 0.7, maxTokens: 1_000, usageOperation: 'chat.reply', usageConversationId: conversation.id, usageUserId: userId },
         };
 
         if (this._aiTextGenerator.generateStream) {
@@ -485,7 +492,7 @@ export class ChatService implements IChatService {
             }),
         ];
         this._conversationSummaryService.updateSummary(conversation.id)
-            .catch((err) => console.log('Failed to update conversation summary', err));
+            .catch(() => this.logger.warn('Failed to update conversation summary'));
 
         const usage = aggregateChatUsage(stages);
 
@@ -511,7 +518,7 @@ export class ChatService implements IChatService {
         // The saved reply is complete. Finish the title even if the client disconnects.
         if (conversation.title === 'New Chat') {
             try {
-                const generated = await this._generateConversationTitle(userMessage.content, trimmedReply, conversation.id);
+                const generated = await this._generateConversationTitle(userMessage.content, trimmedReply, conversation.id, userId);
                 const updated = await this._chatConversationRepository.setGeneratedTitleIfNew(conversation.id, generated.title);
                 if (updated && !signal?.aborted) {
                     emit({ event: 'title', data: { conversation: updated } });
@@ -522,7 +529,7 @@ export class ChatService implements IChatService {
         }
     }
 
-    private async _generateConversationTitle(userText: string, assistantText: string, conversationId: number): Promise<{ title: string; usage: IChatUsageStage }> {
+    private async _generateConversationTitle(userText: string, assistantText: string, conversationId: number, userId: number): Promise<{ title: string; usage: IChatUsageStage }> {
         const fallbackTitle = userText
             .split(/\r?\n/, 1)[0]
             .trim()
@@ -538,7 +545,7 @@ export class ChatService implements IChatService {
                         content: `User: ${userText.slice(0, 300)}\nAssistant: ${assistantText.slice(0, 300)}`,
                     },
                 ],
-                options: { temperature: 0.3, maxTokens: 40, usageOperation: 'chat.title', usageConversationId: conversationId },
+                options: { temperature: 0.3, maxTokens: 40, usageOperation: 'chat.title', usageConversationId: conversationId, usageUserId: userId },
             });
 
             const cleaned = res.content
@@ -578,7 +585,7 @@ export class ChatService implements IChatService {
         }
     }
 
-    private async _generateTagsCurrentForMessage(text: string, conversationId: number): Promise<{
+    private async _generateTagsCurrentForMessage(text: string, conversationId: number, userId: number): Promise<{
         tags: string[];
         model?: string;
         inputTokens?: number;
@@ -605,6 +612,7 @@ export class ChatService implements IChatService {
                     temperature: 0.3,
                     maxTokens: 300,
                     usageOperation: 'chat.tags',
+                    usageUserId: userId,
                     usageConversationId: conversationId,
                     responseFormat: TAG_EXTRACTION_FORMAT,
                 },
@@ -641,5 +649,25 @@ export class ChatService implements IChatService {
             emotionalTone: entries.emotionalTone,
             reflection: entries.reflection,
         }))
+    }
+
+    private async _findRelatedMessages(conversationId: number, query: string, excludedIds: number[]) {
+        const stopWords = new Set(['about', 'after', 'again', 'also', 'been', 'could', 'from', 'have', 'that', 'them', 'then', 'there', 'these', 'they', 'this', 'what', 'when', 'where', 'which', 'with', 'would', 'your']);
+        const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])]
+            .filter(term => !stopWords.has(term)).slice(0, 8);
+        if (!terms.length) return [];
+        const candidates = await this._chatMessageRepository.findMatchingOlderMessages(conversationId, terms, excludedIds, 100);
+        return candidates.map(message => ({ message, score: terms.filter(term => message.content.toLowerCase().includes(term)).length }))
+            .sort((a, b) => b.score - a.score || b.message.id - a.message.id)
+            .slice(0, 4)
+            .map(({ message }) => ({ role: message.role, content: message.content.slice(0, 1200), date: message.createdAt.toISOString() }));
+    }
+
+    private _logContextSizes(conversationId: number, sections: Record<string, unknown>) {
+        this.logger.debug(JSON.stringify({
+            conversationId, contextCharacters: Object.fromEntries(
+                Object.entries(sections).map(([name, value]) => [name, JSON.stringify(value ?? '').length]),
+            )
+        }));
     }
 }

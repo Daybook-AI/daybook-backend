@@ -6,11 +6,20 @@ import { IChatMessageRepository } from 'src/core/repositories/interface/chat-mes
 
 @Injectable()
 export class ChatMessageRepository implements IChatMessageRepository {
-
+    
     constructor(
         private readonly _prisma: PrismaService,
     ) { }
-
+    
+    findMatchingOlderMessages(conversationId: number, terms: string[], excludedIds: number[], take: number): Promise<ChatMessage[]> {
+        if (!terms.length) return Promise.resolve([]);
+        return this._prisma.chatMessage.findMany({
+            where: { conversationId, id: { notIn: excludedIds },
+                OR: terms.map(term => ({ content: { contains: term, mode: 'insensitive' as const } })) },
+            orderBy: { id: 'desc' }, take,
+        });
+    }
+    
     create(
         conversationId: number,
         role: ChatRole,

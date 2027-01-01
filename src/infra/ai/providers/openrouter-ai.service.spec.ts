@@ -6,6 +6,7 @@ import OpenAI from 'openai';
 import type { IAICompletionRequest } from '../interfaces/ai-completion.types';
 import { OpenRouterAIService } from './openrouter-ai.service';
 import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+import { AIProviderUnavailableError } from './ai-provider-unavailable.error';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 
@@ -25,6 +26,7 @@ const model = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 const request: IAICompletionRequest = {
     messages: [{ role: AIMessageRole.User, content: 'Test prompt' }],
 };
+const requestOptions = expect.objectContaining({ signal: expect.any(AbortSignal) });
 
 function createService(config: Record<string, string | undefined> = {}) {
     const configService = {
@@ -75,7 +77,7 @@ describe('OpenRouter journal analysis fallback', () => {
         createCompletion.mockResolvedValue({ ...completion, model: primary });
         await expect(service.generate(analysis)).resolves.toMatchObject({ model: primary });
         expect(createCompletion).toHaveBeenCalledTimes(1);
-        expect(createCompletion).toHaveBeenCalledWith(expect.objectContaining({ model: primary }));
+        expect(createCompletion).toHaveBeenCalledWith(expect.objectContaining({ model: primary }), requestOptions);
     });
 
     it('reuses messages and applies the fallback profile, resolved model and usage', async () => {
@@ -87,10 +89,10 @@ describe('OpenRouter journal analysis fallback', () => {
         expect(createCompletion).toHaveBeenCalledTimes(2);
         expect(createCompletion).toHaveBeenNthCalledWith(1, expect.objectContaining({
             model: primary, messages: request.messages, stream: false, temperature: 0.3, max_tokens: 2400,
-        }));
+        }), requestOptions);
         expect(createCompletion).toHaveBeenNthCalledWith(2, expect.objectContaining({
             model: fallback, messages: request.messages, stream: false, temperature: 0.3, max_tokens: 1500,
-        }));
+        }), requestOptions);
     });
 
     it('uses the fallback ID when the router omits the resolved model', async () => {
@@ -103,7 +105,7 @@ describe('OpenRouter journal analysis fallback', () => {
         await expect(service.generate(analysis)).resolves.toMatchObject({ model: fallback });
         expect(createCompletion).toHaveBeenNthCalledWith(2, expect.objectContaining({
             model: fallback, stream: false, max_tokens: 2400, reasoning: { effort: 'low' },
-        }));
+        }), requestOptions);
     });
 
     it('stops after a second rate limit and reports service unavailable', async () => {
@@ -122,14 +124,16 @@ describe('OpenRouter journal analysis fallback', () => {
         const { service, createCompletion } = setup();
         createCompletion.mockRejectedValue(error);
         await expect(service.generate(analysis)).rejects.toBeInstanceOf(ServiceUnavailableException);
-        expect(createCompletion).toHaveBeenCalledTimes(1);
+        expect(createCompletion.mock.calls.length).toBeGreaterThan(0);
+        for (const [parameters] of createCompletion.mock.calls) expect(parameters).toMatchObject({ model: primary });
     });
 
     it.each(['', primary])('avoids a missing or identical fallback (%s)', async configured => {
         const { service, createCompletion } = setup(configured);
         createCompletion.mockRejectedValue(limited);
         await expect(service.generate(analysis)).rejects.toBeInstanceOf(ServiceUnavailableException);
-        expect(createCompletion).toHaveBeenCalledTimes(1);
+        expect(createCompletion.mock.calls.length).toBeGreaterThan(0);
+        for (const [parameters] of createCompletion.mock.calls) expect(parameters).toMatchObject({ model: primary });
     });
 
     it('does not apply the journal fallback to background tag extraction', async () => {
@@ -137,11 +141,27 @@ describe('OpenRouter journal analysis fallback', () => {
         createCompletion.mockRejectedValue(limited);
         await expect(service.generate({ ...request, options: { usageOperation: 'chat.tags' } }))
             .rejects.toBeInstanceOf(ServiceUnavailableException);
-        expect(createCompletion).toHaveBeenCalledTimes(1);
+        expect(createCompletion.mock.calls.length).toBeGreaterThan(0);
+        for (const [parameters] of createCompletion.mock.calls) expect(parameters).toMatchObject({ model: primary });
     });
 });
 
 describe('OpenRouterAIService', () => {
+    it.each([
+        [{ status: 402 }, 'quota'],
+        [{ status: 429, error: { metadata: { limit_source: 'openrouter_free_tier_daily', retry_after_seconds: 120 } } }, 'quota'],
+        [{ status: 429, headers: new Headers({ 'retry-after': '7' }) }, 'rate_limit'],
+        [{ status: 408 }, 'timeout'],
+        [{ status: 503 }, 'unavailable'],
+    ])('returns a safe failure category for %s', async (failure, kind) => {
+        const { service, createCompletion } = createService({ OPENROUTER_API_KEY: apiKey });
+        createCompletion.mockRejectedValue(failure);
+        const error = await service.generate(request).catch((value: unknown) => value);
+        expect(error).toBeInstanceOf(AIProviderUnavailableError);
+        expect(error).toMatchObject({ kind });
+        if (kind === 'quota' && 'error' in failure) expect(error).toMatchObject({ retryAfterSeconds: 120 });
+        if (kind === 'rate_limit') expect(error).toMatchObject({ retryAfterSeconds: 7 });
+    });
     afterEach(() => {
         jest.clearAllMocks();
     });
@@ -190,7 +210,7 @@ describe('OpenRouterAIService', () => {
             response_format: responseFormat,
             provider: { require_parameters: true },
             plugins: [{ id: 'response-healing' }],
-        }));
+        }), requestOptions);
     });
 
     it('maps completion content, model, and token usage', async () => {
@@ -217,7 +237,7 @@ describe('OpenRouterAIService', () => {
             model,
             messages: request.messages,
             stream: false,
-        }));
+        }), requestOptions);
     });
 
     it.each([null, '', '   '])(

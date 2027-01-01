@@ -23,6 +23,28 @@ model User {
   userInsightContext   UserInsightContext?
   insights             Insight[]
   insightGenerationRuns InsightGenerationRun[]
+  aiUsageRecords       AIUsageRecord[]
+}
+
+model AIUsageRecord {
+  id                Int      @id @default(autoincrement())
+  userId            Int?
+  conversationId    Int?
+  operation         String
+  model             String
+  inputTokens       Int?
+  outputTokens      Int?
+  totalTokens       Int?
+  cachedInputTokens Int?
+  cacheWriteTokens  Int?
+  reasoningTokens   Int?
+  costUsd           Decimal? @db.Decimal(18, 8)
+  createdAt         DateTime @default(now())
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([operation, createdAt])
 }
 
 model Journal {

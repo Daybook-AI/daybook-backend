@@ -1,3 +1,7 @@
+## Logging and observability
+
+See [Grafana Loki setup and logging operations](observability/README.md).
+
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
@@ -20,6 +24,27 @@
 </p>
   <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
   [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+
+## AI request limits
+
+Authenticated requests share Redis counters across backend instances. Chat
+submissions allow 12 requests per minute, journal analysis allows 15, and
+journal creation allows 20 per account. Both chat endpoints share a counter.
+Requests over the limit return HTTP 429 with a Retry-After header. If Redis
+is unavailable, these requests return HTTP 503. Insight generation runs
+automatically after analysis and remains subject to its milestone and
+generation reservation checks.
+
+## Demo account
+
+Use the shared demo account on the configured development database.
+
+| Field | Value |
+| --- | --- |
+| Email | `daybook-demo-mycsywxp@example.com` |
+| Password | `73113bfdba65cb2eaA1!` |
+
+The account contains 28 synthetic journals, four active insights and two resolved insights. Demo analyses and insights include curated fixtures. Use this account only for review and avoid adding private information.
 
 ## Description
 
@@ -96,3 +121,10 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Request origin protection
+
+State-changing API requests require an allowed `Origin` or, when absent, a valid
+`Referer` origin. Configure exact frontend origins in `FRONTEND_ORIGINS`.
+Non-browser clients must send the `Origin` header explicitly. Local insight
+scripts use `http://localhost:4200` by default. Set `E2E_FRONTEND_ORIGIN` if
+your local frontend uses a different allowed origin.
