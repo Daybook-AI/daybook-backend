@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Patch, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpException, Inject, Param, ParseIntPipe, Patch, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { IApiResponse } from 'src/core/common/interface';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
@@ -68,10 +68,9 @@ export class ChatController {
             );
         } catch (error: unknown) {
             if (!abortController.signal.aborted) {
-                const message =
-                    error instanceof Error
-                        ? error.message
-                        : 'Something went wrong while streaming.';
+                const message = error instanceof HttpException && error.getStatus() < 500
+                    ? error.message
+                    : 'Something went wrong while streaming. Please try again.';
                 writeEvent('error', { message });
             }
         } finally {

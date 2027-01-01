@@ -26,10 +26,11 @@ function setup(title = 'New Chat') {
     const set = jest.fn();
     const ai = { generate, generateStream: undefined as undefined | (() => AsyncIterable<any>) };
     const getEntryAnalysisByTagsAndUserId = jest.fn().mockResolvedValue([]);
+    const findByIdAndUserId = jest.fn().mockResolvedValue(conversation);
     const dependencies = [
         { get: () => undefined },
-        { create: async () => conversation, findByIdAndUserId: async () => conversation, updateById, setGeneratedTitleIfNew },
-        { create, findRecentByConversationId },
+        { create: async () => conversation, findByIdAndUserId, updateById, setGeneratedTitleIfNew },
+        { create, findRecentByConversationId, findMatchingOlderMessages: async () => [] },
         ai,
         { updateSummary: async () => {} },
         { getAllFacts: async () => [] },
@@ -37,10 +38,24 @@ function setup(title = 'New Chat') {
         { getEntryAnalysisByTagsAndUserId },
     ] as unknown as ConstructorParameters<typeof ChatService>;
     return { service: new ChatService(...dependencies), generate, ai, updateById, setGeneratedTitleIfNew, findRecentByConversationId,
-        set, getEntryAnalysisByTagsAndUserId };
+        set, getEntryAnalysisByTagsAndUserId, findByIdAndUserId, create };
 }
 
 describe('ChatService', () => {
+    it('rejects a foreign conversation before accessing messages or calling AI', async () => {
+        const { service, findByIdAndUserId, create, generate, findRecentByConversationId } = setup();
+        findByIdAndUserId.mockResolvedValue(null);
+        await expect(service.getConversation(12, 21)).rejects.toMatchObject({ status: 404 });
+        await expect(service.sendMessage(12, 'Hello', 21)).rejects.toMatchObject({ status: 404 });
+        await expect(service.sendMessageStream(12, 'Hello', 21, () => {})).rejects.toMatchObject({ status: 404 });
+        await expect(service.renameConversation(12, 21, 'New title')).rejects.toMatchObject({ status: 404 });
+        await expect(service.deleteConversation(12, 21)).rejects.toMatchObject({ status: 404 });
+        expect(findByIdAndUserId).toHaveBeenCalledWith(21, 12);
+        expect(create).not.toHaveBeenCalled();
+        expect(generate).not.toHaveBeenCalled();
+        expect(findRecentByConversationId).not.toHaveBeenCalled();
+    });
+
     it.each([
         ['new greeting', 'New Chat', 'Hello', 3],
         ['existing follow-up', 'Study plan', 'What next?', 2],

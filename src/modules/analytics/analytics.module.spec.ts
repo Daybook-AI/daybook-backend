@@ -17,7 +17,10 @@ const getJournalById = jest.fn().mockResolvedValue({ data: { id: 42 } });
 
 @Module({
     controllers: [JournalController],
-    providers: [{ provide: JOURNAL_SERVICE, useValue: { getJournalById } }],
+    providers: [
+        { provide: JOURNAL_SERVICE, useValue: { getJournalById } },
+        { provide: RedisService, useValue: { incrementRateLimit: jest.fn().mockResolvedValue({ count: 1, remainingMs: 60000 }) } },
+    ],
 })
 class JournalRoutingTestModule {}
 
