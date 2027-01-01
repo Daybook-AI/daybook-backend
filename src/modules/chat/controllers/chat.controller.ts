@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Patch, Post
 import type { Request, Response } from 'express';
 import { IApiResponse } from 'src/core/common/interface';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
+import { AiRateLimit } from 'src/core/security/ai-rate-limit.guard';
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { CHAT_SERVICE } from 'src/core/tokens/service.token';
 import { NewMessageDto } from 'src/modules/chat/dtos/chat.dto';
@@ -16,6 +17,7 @@ export class ChatController {
     ) { }
 
     @Post('message')
+    @AiRateLimit('chat')
     async sendOrCreateConversations(
         @CurrentUser('sub') userId: number,
         @Body() newMessageDto: NewMessageDto,
@@ -28,6 +30,7 @@ export class ChatController {
     }
 
     @Post('message/stream')
+    @AiRateLimit('chat')
     async streamMessage(
         @CurrentUser('sub') userId: number,
         @Body() newMessageDto: NewMessageDto,

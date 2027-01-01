@@ -25,6 +25,16 @@ See [Grafana Loki setup and logging operations](observability/README.md).
   <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
   [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
+## AI request limits
+
+Authenticated requests share Redis counters across backend instances. Chat
+submissions allow 12 requests per minute, journal analysis allows 15, and
+journal creation allows 20 per account. Both chat endpoints share a counter.
+Requests over the limit return HTTP 429 with a Retry-After header. If Redis
+is unavailable, these requests return HTTP 503. Insight generation runs
+automatically after analysis and remains subject to its milestone and
+generation reservation checks.
+
 ## Demo account
 
 Use the shared demo account on the configured development database.

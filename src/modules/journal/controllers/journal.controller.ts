@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Inject, Post, Query, Param, Put, Patch, } from '@nestjs/common';
 import { IResponse } from 'src/core/common/interface';
 import { CurrentUser } from 'src/core/decorators/current-user.decorator';
+import { AiRateLimit } from 'src/core/security/ai-rate-limit.guard';
 import { IJournalClientResponse } from 'src/core/interfaces/journal.interface';
 import { JOURNAL_SERVICE } from 'src/core/tokens/service.token';
 import { JournalPayloadDto, JournalQueryDto } from 'src/modules/journal/dto/journal.dto';
@@ -14,6 +15,7 @@ export class JournalController {
     ) { }
 
     @Post('')
+    @AiRateLimit('journal')
     async createJournalEntry(
         @Body() journalPayload: JournalPayloadDto,
         @CurrentUser('sub') currentUserId: number):

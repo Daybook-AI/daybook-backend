@@ -67,6 +67,14 @@ export class RedisService {
         await this.redis.ping();
     }
 
+    async incrementRateLimit(key: string, ttlMs: number): Promise<{ count: number; remainingMs: number }> {
+        const result = await this.redis.eval(
+            "local count = redis.call('INCR', KEYS[1]); local ttl = redis.call('PTTL', KEYS[1]); if ttl < 0 then redis.call('PEXPIRE', KEYS[1], ARGV[1]); ttl = tonumber(ARGV[1]) end; return {count, ttl}",
+            1, key, ttlMs,
+        ) as [number, number];
+        return { count: Number(result[0]), remainingMs: Number(result[1]) };
+    }
+
     async setEx(
         key: string,
         ttl: number,
