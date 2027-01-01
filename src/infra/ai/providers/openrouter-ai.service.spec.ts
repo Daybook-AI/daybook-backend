@@ -43,6 +43,104 @@ function createService(config: Record<string, string | undefined> = {}) {
     return { service, createCompletion };
 }
 
+describe('OpenRouter journal analysis fallback', () => {
+    const primary = 'prime-intellect/intellect-4:free';
+    const fallback = 'openrouter/free';
+    const analysis = {
+        ...request,
+        options: { usageOperation: 'journal.analysis', temperature: 0.3, maxTokens: 1000 },
+    };
+    const limited = {
+        status: 429,
+        error: { metadata: { limit_source: 'upstream_provider_shared_pool' } },
+    };
+    const completion = {
+        model: 'selected-model:free',
+        choices: [{ message: { content: 'Test analysis' } }],
+        usage: { prompt_tokens: 120, completion_tokens: 50, total_tokens: 170 },
+    };
+    function setup(configured: string | undefined = fallback) {
+        return createService({
+            OPENROUTER_API_KEY: apiKey,
+            OPENROUTER_MODEL: primary,
+            OPENROUTER_CHAT_FALLBACK_MODEL: configured,
+            OPENROUTER_MODEL_PROFILES: JSON.stringify({
+                [fallback]: { operations: { 'journal.analysis': { maxTokens: 1500 } } },
+            }),
+        });
+    }
+
+    it('uses only the primary on success', async () => {
+        const { service, createCompletion } = setup();
+        createCompletion.mockResolvedValue({ ...completion, model: primary });
+        await expect(service.generate(analysis)).resolves.toMatchObject({ model: primary });
+        expect(createCompletion).toHaveBeenCalledTimes(1);
+        expect(createCompletion).toHaveBeenCalledWith(expect.objectContaining({ model: primary }));
+    });
+
+    it('reuses messages and applies the fallback profile, resolved model and usage', async () => {
+        const { service, createCompletion } = setup();
+        createCompletion.mockRejectedValueOnce(limited).mockResolvedValueOnce(completion);
+        await expect(service.generate(analysis)).resolves.toMatchObject({
+            model: completion.model, inputTokens: 120, outputTokens: 50, usage: { totalTokens: 170 },
+        });
+        expect(createCompletion).toHaveBeenCalledTimes(2);
+        expect(createCompletion).toHaveBeenNthCalledWith(1, expect.objectContaining({
+            model: primary, messages: request.messages, stream: false, temperature: 0.3, max_tokens: 2400,
+        }));
+        expect(createCompletion).toHaveBeenNthCalledWith(2, expect.objectContaining({
+            model: fallback, messages: request.messages, stream: false, temperature: 0.3, max_tokens: 1500,
+        }));
+    });
+
+    it('uses the fallback ID when the router omits the resolved model', async () => {
+        const { service, createCompletion } = createService({
+            OPENROUTER_API_KEY: apiKey,
+            OPENROUTER_MODEL: primary,
+            OPENROUTER_CHAT_FALLBACK_MODEL: fallback,
+        });
+        createCompletion.mockRejectedValueOnce(limited).mockResolvedValueOnce({ ...completion, model: undefined });
+        await expect(service.generate(analysis)).resolves.toMatchObject({ model: fallback });
+        expect(createCompletion).toHaveBeenNthCalledWith(2, expect.objectContaining({
+            model: fallback, stream: false, max_tokens: 2400, reasoning: { effort: 'low' },
+        }));
+    });
+
+    it('stops after a second rate limit and reports service unavailable', async () => {
+        const { service, createCompletion } = setup();
+        createCompletion.mockRejectedValue(limited);
+        await expect(service.generate(analysis)).rejects.toBeInstanceOf(ServiceUnavailableException);
+        expect(createCompletion).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+        ['daily quota', { status: 429, error: { metadata: { limit_source: 'openrouter_free_tier_daily' } } }],
+        ['minute quota', { status: 429, error: { metadata: { limit_source: 'openrouter_free_tier_per_minute' } } }],
+        ['unspecified limit', { status: 429 }],
+        ['other upstream failure', { ...limited, status: 500 }],
+    ])('does not switch models for %s', async (_, error) => {
+        const { service, createCompletion } = setup();
+        createCompletion.mockRejectedValue(error);
+        await expect(service.generate(analysis)).rejects.toBeInstanceOf(ServiceUnavailableException);
+        expect(createCompletion).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['', primary])('avoids a missing or identical fallback (%s)', async configured => {
+        const { service, createCompletion } = setup(configured);
+        createCompletion.mockRejectedValue(limited);
+        await expect(service.generate(analysis)).rejects.toBeInstanceOf(ServiceUnavailableException);
+        expect(createCompletion).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not apply the journal fallback to background tag extraction', async () => {
+        const { service, createCompletion } = setup();
+        createCompletion.mockRejectedValue(limited);
+        await expect(service.generate({ ...request, options: { usageOperation: 'chat.tags' } }))
+            .rejects.toBeInstanceOf(ServiceUnavailableException);
+        expect(createCompletion).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('OpenRouterAIService', () => {
     afterEach(() => {
         jest.clearAllMocks();

@@ -1,16 +1,16 @@
 {
   "compilerOptions": {
     "module": "commonjs",
+    "esModuleInterop": true,
     "target": "ES2023",
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "baseUrl": "./src",
     "paths": {
       "src/*": [
-        "*"
+        "./src/*"
       ],
       "generated/*": [
-        "../generated/*"
+        "./generated/*"
       ]
     },
     "outDir": "./dist",
@@ -26,11 +26,10 @@
     "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
     "moduleResolution": "node",
-    "esModuleInterop": true,
+    "ignoreDeprecations": "5.0",
     "skipLibCheck": true,
     "declaration": true,
     "removeComments": true,
-    "allowSyntheticDefaultImports": true,
     "sourceMap": true,
     "incremental": true,
     "noImplicitAny": false,

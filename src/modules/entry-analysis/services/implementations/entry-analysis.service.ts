@@ -83,6 +83,13 @@ export class EntryAnalysisService implements IEntryAnalysisService {
 
         const journalContent = extractJournalAnalysisText(journal.content);
 
+        if (!journalContent) {
+            return {
+                status: ResponseStatus.Success,
+                message: 'No journal text to analyse.',
+            };
+        }
+
         const currentHash = createContentHash(journalContent);
 
         const existingAnalysis = await this._entryAnalysisRepository.findOneByJournalId(
@@ -112,6 +119,7 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             .replace('{emotional_tone_taxonomy}', JSON.stringify(EMOTIONAL_TONES));
 
         const result = await this._aiTextGenerator.generate({
+            stream: false,
             messages: [
                 {
                     role: AIMessageRole.System,
@@ -201,18 +209,22 @@ export class EntryAnalysisService implements IEntryAnalysisService {
             .replace(/\s*```$/i, '')
             .trim();
 
-        try {
-            return JSON.parse(cleaned) as IEntryAnalysisContentApiResponse;
-        } catch {
-            const firstBrace = cleaned.indexOf('{');
-            const lastBrace = cleaned.lastIndexOf('}');
-            if (firstBrace !== -1 && lastBrace > firstBrace) {
-                return JSON.parse(
-                    cleaned.slice(firstBrace, lastBrace + 1),
-                ) as IEntryAnalysisContentApiResponse;
-            }
-            throw new Error('Invalid JSON');
+        const start = cleaned.indexOf('{');
+        const end = cleaned.lastIndexOf('}');
+        if (start < 0 || end <= start) throw new Error('Invalid analysis JSON');
+        const analysis = JSON.parse(cleaned.slice(start, end + 1));
+        const hasText = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+        const validList = (value: unknown, limit: number, allowed?: readonly string[]) =>
+            Array.isArray(value) && value.length <= limit &&
+            value.every(item => hasText(item) && (!allowed || allowed.includes(item)));
+
+        if (!hasText(analysis.summary) || !hasText(analysis.reflection) ||
+            !validList(analysis.themes, 5, ANALYSIS_THEMES) ||
+            !validList(analysis.emotionalTone, 4, EMOTIONAL_TONES) ||
+            !validList(analysis.suggestedActions, 3)) {
+            throw new Error('Invalid analysis fields');
         }
+        return analysis;
     }
 
 }
