@@ -22,9 +22,17 @@ export interface IAICompletionOptions {
     };
 }
 
-export interface IAICompletionRequest {
+export interface IAIGenerationRequest {
     messages: IAIMessage[];
     options?: IAICompletionOptions;
+}
+
+export interface IAICompletionRequest extends IAIGenerationRequest {
+    stream?: false;
+}
+
+export interface IAIStreamRequest extends IAIGenerationRequest {
+    stream: true;
 }
 
 export interface IAICompletionResult {

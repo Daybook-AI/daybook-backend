@@ -434,7 +434,7 @@ export class ChatService implements IChatService {
         };
 
         if (this._aiTextGenerator.generateStream) {
-            for await (const chunk of this._aiTextGenerator.generateStream(completionRequest, signal)) {
+            for await (const chunk of this._aiTextGenerator.generateStream({ ...completionRequest, stream: true }, signal)) {
                 if (chunk.type === 'delta') {
                     timeToFirstTokenMs ??= Date.now() - startedAt;
                     fullText += chunk.text;
@@ -448,7 +448,7 @@ export class ChatService implements IChatService {
                 }
             }
         } else {
-            const fallback = await this._aiTextGenerator.generate(completionRequest);
+            const fallback = await this._aiTextGenerator.generate({ ...completionRequest, stream: false });
             fullText = fallback.content;
             resolvedModel = fallback.model;
             streamInputTokens = fallback.inputTokens;

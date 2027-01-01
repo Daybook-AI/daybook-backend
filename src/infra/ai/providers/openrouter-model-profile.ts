@@ -12,6 +12,8 @@ interface ModelProfile extends GenerationSettings {
     operations?: Record<string, GenerationSettings>;
 }
 
+const journalAnalysis: GenerationSettings = { maxTokens: 2400, reasoningEffort: 'low' };
+
 const intellect4: ModelProfile = {
     reasoningEffort: 'low',
     operations: {
@@ -20,7 +22,7 @@ const intellect4: ModelProfile = {
         'chat.reply': { maxTokens: 2048 },
         'chat.summary.update': { maxTokens: 1600 },
         'chat.summary.compress': { maxTokens: 1800 },
-        'journal.analysis': { maxTokens: 2400 },
+        'journal.analysis': journalAnalysis,
         'journal.memory': { maxTokens: 2000 },
         'insight.generate': { maxTokens: 3500 },
     },
@@ -30,7 +32,10 @@ const defaults: Record<string, ModelProfile> = {
     'prime-intellect/intellect-4': intellect4,
     'prime-intellect/intellect-4:free': intellect4,
     'openrouter/free': {
-        operations: { 'chat.reply': { maxTokens: 2048, reasoningEffort: 'low' } },
+        operations: {
+            'chat.reply': { maxTokens: 2048, reasoningEffort: 'low' },
+            'journal.analysis': journalAnalysis,
+        },
     },
 };
 

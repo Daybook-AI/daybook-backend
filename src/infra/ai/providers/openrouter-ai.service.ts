@@ -10,7 +10,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type {
     IAICompletionRequest,
     IAICompletionResult,
+    IAIGenerationRequest,
     IAIStreamChunk,
+    IAIStreamRequest,
     IAIUsage,
 } from '../interfaces/ai-completion.types';
 import type { IAITextGenerator } from '../interfaces/ai-text-generator.interface';
@@ -41,7 +43,7 @@ export class OpenRouterAIService implements IAITextGenerator {
     private readonly logger = new Logger(OpenRouterAIService.name);
     private client?: OpenAI;
     private readonly model: string;
-    private readonly chatFallbackModel?: string;
+    private readonly fallbackModel?: string;
     private readonly modelProfiles: ReturnType<typeof parseModelProfiles>;
     private readonly defaultHeaders: Record<string, string>;
     private healthCheck?: Promise<boolean>;
@@ -52,7 +54,7 @@ export class OpenRouterAIService implements IAITextGenerator {
         this.model =
             this.configService.get<string>('OPENROUTER_MODEL') || DEFAULT_MODEL;
         const fallback = this.configService.get<string>('OPENROUTER_CHAT_FALLBACK_MODEL')?.trim();
-        this.chatFallbackModel = fallback && fallback !== this.model ? fallback : undefined;
+        this.fallbackModel = fallback && fallback !== this.model ? fallback : undefined;
         this.modelProfiles = parseModelProfiles(this.configService.get<string>('OPENROUTER_MODEL_PROFILES'));
 
         const siteUrl = this.configService.get<string>('OPENROUTER_SITE_URL');
@@ -135,28 +137,21 @@ export class OpenRouterAIService implements IAITextGenerator {
 
     async generate(request: IAICompletionRequest): Promise<IAICompletionResult> {
         try {
-            const response = await this.getClient().chat.completions.create({
-                ...this.requestParameters(request),
-                stream: false,
-                ...(request.options?.responseFormat?.type === 'json_schema' ? {
-                    provider: { require_parameters: true },
-                    plugins: [{ id: 'response-healing' }],
-                } : {}),
-            });
-
+            const { response, requestedModel } = await this.createCompletion(request);
+            const model = response.model || requestedModel;
             const usage = this.readUsage(response.usage);
-            this.logUsage(request, response.model || this.model, response.usage, usage);
+            this.logUsage(request, model, response.usage, usage);
             const content = response.choices[0]?.message?.content;
 
             if (typeof content !== 'string' || !content.trim()) {
-                throw new EmptyAIResponseError(response.model || this.model, response.usage?.prompt_tokens,
+                throw new EmptyAIResponseError(model, response.usage?.prompt_tokens,
                     response.usage?.completion_tokens, usage, response.choices[0]?.finish_reason);
             }
 
             this.recordGenerationSuccess(request.options?.usageOperation);
             return {
                 content,
-                model: response.model || this.model,
+                model,
                 inputTokens: response.usage?.prompt_tokens,
                 outputTokens: response.usage?.completion_tokens,
                 usage,
@@ -176,7 +171,7 @@ export class OpenRouterAIService implements IAITextGenerator {
     }
 
     async *generateStream(
-        request: IAICompletionRequest,
+        request: IAIStreamRequest,
         signal?: AbortSignal,
     ): AsyncGenerator<IAIStreamChunk> {
         try {
@@ -252,20 +247,45 @@ export class OpenRouterAIService implements IAITextGenerator {
         }
     }
 
-    private async openStream(request: IAICompletionRequest, signal?: AbortSignal) {
+    private isUpstreamRateLimit(error: unknown): boolean {
+        const details = error as OpenRouterErrorDetails | null;
+        return details?.status === 429 && details.error?.metadata?.limit_source === 'upstream_provider_shared_pool';
+    }
+
+    private async createCompletion(request: IAICompletionRequest) {
+        const create = (model: string) => this.getClient().chat.completions.create({
+            ...this.requestParameters(request, model),
+            stream: request.stream ?? false,
+            ...(request.options?.responseFormat?.type === 'json_schema' ? {
+                provider: { require_parameters: true },
+                plugins: [{ id: 'response-healing' }],
+            } : {}),
+        });
+        try {
+            return { response: await create(this.model), requestedModel: this.model };
+        } catch (error: unknown) {
+            if (request.options?.usageOperation !== 'journal.analysis' || !this.fallbackModel ||
+                !this.isUpstreamRateLimit(error)) {
+                throw error;
+            }
+            this.logger.warn(`Journal analysis model ${this.model} is rate-limited upstream; trying configured fallback ${this.fallbackModel}.`);
+            return { response: await create(this.fallbackModel), requestedModel: this.fallbackModel };
+        }
+    }
+
+    private async openStream(request: IAIStreamRequest, signal?: AbortSignal) {
         const create = (model = this.model) => this.getClient().chat.completions.create({
             ...this.requestParameters(request, model),
-            stream: true,
+            stream: request.stream,
             stream_options: { include_usage: true },
         }, { signal });
         try {
             return { stream: await create(), requestedModel: this.model };
         } catch (error: unknown) {
-            const details = error as OpenRouterErrorDetails | null;
-            if (!signal?.aborted && request.options?.usageOperation === 'chat.reply' && this.chatFallbackModel &&
-                details?.status === 429 && details.error?.metadata?.limit_source === 'upstream_provider_shared_pool') {
-                this.logger.warn(`Chat model ${this.model} is rate-limited upstream; trying configured fallback ${this.chatFallbackModel}.`);
-                return { stream: await create(this.chatFallbackModel), requestedModel: this.chatFallbackModel };
+            if (!signal?.aborted && request.options?.usageOperation === 'chat.reply' && this.fallbackModel &&
+                this.isUpstreamRateLimit(error)) {
+                this.logger.warn(`Chat model ${this.model} is rate-limited upstream; trying configured fallback ${this.fallbackModel}.`);
+                return { stream: await create(this.fallbackModel), requestedModel: this.fallbackModel };
             }
             const retryDelay = this.rateLimitRetryDelay(error);
             if (retryDelay === undefined || signal?.aborted) throw error;
@@ -291,7 +311,7 @@ export class OpenRouterAIService implements IAITextGenerator {
         return Number.isFinite(retryMs) && retryMs <= 3000 ? Math.max(retryMs, 250) : undefined;
     }
 
-    private requestParameters(request: IAICompletionRequest, model = this.model) {
+    private requestParameters(request: IAIGenerationRequest, model = this.model) {
         return {
             model,
             messages: request.messages,
@@ -312,7 +332,7 @@ export class OpenRouterAIService implements IAITextGenerator {
         };
     }
 
-    private logUsage(request: IAICompletionRequest, model: string, raw?: OpenRouterUsage | null, usage?: IAIUsage): void {
+    private logUsage(request: IAIGenerationRequest, model: string, raw?: OpenRouterUsage | null, usage?: IAIUsage): void {
         if (!request.options?.usageOperation) return;
         this.logger.log(JSON.stringify({
             operation: request.options.usageOperation,
