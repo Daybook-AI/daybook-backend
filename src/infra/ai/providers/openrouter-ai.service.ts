@@ -18,6 +18,7 @@ import type { IAITextGenerator } from '../interfaces/ai-text-generator.interface
 import { parseModelProfiles, resolveModelSettings } from './openrouter-model-profile';
 import { EmptyAIResponseError } from './empty-ai-response.error';
 import { withAIRetry } from './ai-retry-policy';
+import { AIProviderUnavailableError } from './ai-provider-unavailable.error';
 
 const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
@@ -125,7 +126,7 @@ export class OpenRouterAIService implements IAITextGenerator {
         if (error instanceof ServiceUnavailableException || status === undefined || status === 401 ||
             status === 402 || status === 403 || status === 404 || status === 429 ||
             (typeof status === 'number' && status >= 500)) {
-            this.generationUnavailableUntil = Date.now() + 5 * 60_000;
+            this.generationUnavailableUntil = Date.now() + 15_000;
         }
     }
 
@@ -345,17 +346,20 @@ export class OpenRouterAIService implements IAITextGenerator {
 
     private unavailable(error: unknown): ServiceUnavailableException {
         const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+        const details = error as OpenRouterErrorDetails & { name?: string };
+        const source = details?.error?.metadata?.limit_source;
+        const header = details?.headers?.get?.('retry-after');
+        const rawDelay = details?.error?.metadata?.retry_after_seconds ?? (header ? Number(header) : undefined);
+        const retryAfter = typeof rawDelay === 'number' && Number.isFinite(rawDelay) && rawDelay > 0
+            ? Math.ceil(rawDelay) : undefined;
         if (status === 429) {
-            const source = (error as OpenRouterErrorDetails).error?.metadata?.limit_source;
-            if (source === 'upstream_provider_shared_pool') {
-                return new ServiceUnavailableException('The AI provider is temporarily rate-limited by its upstream model provider. Please try again shortly.');
-            }
-            if (source?.startsWith('openrouter_free_tier_') && source.includes('daily')) {
-                return new ServiceUnavailableException('The OpenRouter free-model daily request limit has been reached. Please try again after it resets.');
-            }
-            return new ServiceUnavailableException('The AI provider is temporarily rate-limited. Please try again shortly.');
+            return new AIProviderUnavailableError(source?.includes('daily') || source?.includes('quota') ? 'quota' : 'rate_limit', retryAfter);
         }
-        return new ServiceUnavailableException('AI analysis is temporarily unavailable. Please try again.');
+        if (status === 402) return new AIProviderUnavailableError('quota', retryAfter);
+        if (details?.name === 'APIConnectionTimeoutError' || details?.name === 'TimeoutError' || status === 408) {
+            return new AIProviderUnavailableError('timeout', retryAfter);
+        }
+        return new AIProviderUnavailableError('unavailable', retryAfter);
     }
 
     private getClient(): OpenAI {

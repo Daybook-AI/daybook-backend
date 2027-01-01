@@ -6,6 +6,7 @@ import OpenAI from 'openai';
 import type { IAICompletionRequest } from '../interfaces/ai-completion.types';
 import { OpenRouterAIService } from './openrouter-ai.service';
 import { AIMessageRole } from 'src/core/enums/ai-message-role.enum';
+import { AIProviderUnavailableError } from './ai-provider-unavailable.error';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 
@@ -146,6 +147,21 @@ describe('OpenRouter journal analysis fallback', () => {
 });
 
 describe('OpenRouterAIService', () => {
+    it.each([
+        [{ status: 402 }, 'quota'],
+        [{ status: 429, error: { metadata: { limit_source: 'openrouter_free_tier_daily', retry_after_seconds: 120 } } }, 'quota'],
+        [{ status: 429, headers: new Headers({ 'retry-after': '7' }) }, 'rate_limit'],
+        [{ status: 408 }, 'timeout'],
+        [{ status: 503 }, 'unavailable'],
+    ])('returns a safe failure category for %s', async (failure, kind) => {
+        const { service, createCompletion } = createService({ OPENROUTER_API_KEY: apiKey });
+        createCompletion.mockRejectedValue(failure);
+        const error = await service.generate(request).catch((value: unknown) => value);
+        expect(error).toBeInstanceOf(AIProviderUnavailableError);
+        expect(error).toMatchObject({ kind });
+        if (kind === 'quota' && 'error' in failure) expect(error).toMatchObject({ retryAfterSeconds: 120 });
+        if (kind === 'rate_limit') expect(error).toMatchObject({ retryAfterSeconds: 7 });
+    });
     afterEach(() => {
         jest.clearAllMocks();
     });

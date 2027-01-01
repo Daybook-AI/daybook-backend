@@ -7,6 +7,7 @@ import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { CHAT_SERVICE } from 'src/core/tokens/service.token';
 import { NewMessageDto } from 'src/modules/chat/dtos/chat.dto';
 import { IChatService } from 'src/modules/chat/services/interfaces/chat-service.interface';
+import { AIProviderUnavailableError } from 'src/infra/ai/providers/ai-provider-unavailable.error';
 
 @Controller('chat')
 export class ChatController {
@@ -68,6 +69,10 @@ export class ChatController {
             );
         } catch (error: unknown) {
             if (!abortController.signal.aborted) {
+                if (error instanceof AIProviderUnavailableError) {
+                    writeEvent('error', { message: error.message, kind: error.kind, retryAfter: error.retryAfterSeconds });
+                    return;
+                }
                 const message = error instanceof HttpException && error.getStatus() < 500
                     ? error.message
                     : 'Something went wrong while streaming. Please try again.';
