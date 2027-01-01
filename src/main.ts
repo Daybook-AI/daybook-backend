@@ -4,17 +4,11 @@ import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { RequestLoggerInterceptor } from 'src/core/interceptors/request-logger.interface';
 import { StructuredLogger } from 'src/core/logging/structured-logger';
+import { csrfOriginMiddleware, parseAllowedOrigins } from 'src/core/security/csrf-origin.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { logger: new StructuredLogger() });
-  const origins = (process.env.FRONTEND_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  if (origins.length === 0) {
-    throw new Error('Set FRONTEND_ORIGINS to the allowed frontend origin(s)');
-  }
+  const origins = parseAllowedOrigins(process.env.FRONTEND_ORIGINS ?? '');
 
   app.enableCors({
     origin: origins,
@@ -23,6 +17,7 @@ async function bootstrap() {
   });
 
   app.use(cookieParser());
+  app.use(csrfOriginMiddleware(origins));
 
   app.setGlobalPrefix('api');
 

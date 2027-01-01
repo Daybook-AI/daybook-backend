@@ -1,3 +1,4 @@
+const fetch = require('./local-api-fetch.cjs');
 // Run against a local development API only. Creates persistent synthetic accounts and journals.
 const base = 'http://localhost:3000/api';
 const password = process.env.INSIGHT_E2E_PASSWORD || require('node:crypto').randomBytes(24).toString('base64url') + 'aA1!';

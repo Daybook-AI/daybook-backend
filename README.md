@@ -111,3 +111,10 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Request origin protection
+
+State-changing API requests require an allowed `Origin` or, when absent, a valid
+`Referer` origin. Configure exact frontend origins in `FRONTEND_ORIGINS`.
+Non-browser clients must send the `Origin` header explicitly. Local insight
+scripts use `http://localhost:4200` by default. Set `E2E_FRONTEND_ORIGIN` if
+your local frontend uses a different allowed origin.

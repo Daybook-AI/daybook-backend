@@ -1,3 +1,4 @@
+const fetch = require('./local-api-fetch.cjs');
 // Creates a new synthetic demo account. Never modifies existing accounts.
 require('dotenv').config();
 const { Pool } = require('pg');

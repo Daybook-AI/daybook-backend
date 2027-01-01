@@ -1,3 +1,4 @@
+const fetch = require('./local-api-fetch.cjs');
 const assert = require('node:assert/strict');
 const base = 'http://localhost:3000/api';
 async function main() {
