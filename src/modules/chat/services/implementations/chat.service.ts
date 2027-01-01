@@ -37,9 +37,7 @@ import { aggregateChatUsage, usageStage } from './chat-usage';
 
 @Injectable()
 export class ChatService implements IChatService {
-
     private readonly logger = new Logger(ChatService.name);
-
     private readonly CHAT_HISTORY_LIMIT: number;
 
     constructor(
@@ -257,8 +255,11 @@ export class ChatService implements IChatService {
         const relevantJournalEntries = await this._getJournalContext(userId, tagsFromLastMessage) ?? [];
 
         const conversationSummary = conversation.summary ?? '';
+        const related = await this._findRelatedMessages(conversation.id, userMessage.content, recentMessages.map(m => m.id));
+        this._logContextSizes(conversation.id, { history, related, conversationSummary, userMemoryFacts, relevantJournalEntries });
 
         const prompt = CHAT_SYSTEM_PROMPT
+            .replace('{related_messages}', JSON.stringify(related))
             .replace('{recent_messages}', JSON.stringify(history))
             .replace('{conversation_summary}', JSON.stringify(conversationSummary))
             .replace('{user_memory}', JSON.stringify(userMemoryFacts))
@@ -411,7 +412,11 @@ export class ChatService implements IChatService {
         if (tagGeneration.cacheable !== false) await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
         const relevantJournalEntries = (await this._getJournalContext(userId, tagsFromLastMessage)) ?? [];
 
+        const related = await this._findRelatedMessages(conversation.id, userMessage.content, recentMessages.map(m => m.id));
+        this._logContextSizes(conversation.id, { history, related, conversationSummary: conversation.summary, userMemoryFacts, relevantJournalEntries });
+
         const prompt = CHAT_STREAM_SYSTEM_PROMPT
+            .replace('{related_messages}', JSON.stringify(related))
             .replace('{recent_messages}', JSON.stringify(history))
             .replace('{conversation_summary}', JSON.stringify(conversation.summary ?? ''))
             .replace('{user_memory}', JSON.stringify(userMemoryFacts))
@@ -641,5 +646,25 @@ export class ChatService implements IChatService {
             emotionalTone: entries.emotionalTone,
             reflection: entries.reflection,
         }))
+    }
+
+    private async _findRelatedMessages(conversationId: number, query: string, excludedIds: number[]) {
+        const stopWords = new Set(['about', 'after', 'again', 'also', 'been', 'could', 'from', 'have', 'that', 'them', 'then', 'there', 'these', 'they', 'this', 'what', 'when', 'where', 'which', 'with', 'would', 'your']);
+        const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])]
+            .filter(term => !stopWords.has(term)).slice(0, 8);
+        if (!terms.length) return [];
+        const candidates = await this._chatMessageRepository.findMatchingOlderMessages(conversationId, terms, excludedIds, 100);
+        return candidates.map(message => ({ message, score: terms.filter(term => message.content.toLowerCase().includes(term)).length }))
+            .sort((a, b) => b.score - a.score || b.message.id - a.message.id)
+            .slice(0, 4)
+            .map(({ message }) => ({ role: message.role, content: message.content.slice(0, 1200), date: message.createdAt.toISOString() }));
+    }
+
+    private _logContextSizes(conversationId: number, sections: Record<string, unknown>) {
+        this.logger.debug(JSON.stringify({
+            conversationId, contextCharacters: Object.fromEntries(
+                Object.entries(sections).map(([name, value]) => [name, JSON.stringify(value ?? '').length]),
+            )
+        }));
     }
 }
