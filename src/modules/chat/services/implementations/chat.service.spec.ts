@@ -13,6 +13,7 @@ function setup(title = 'New Chat') {
     ];
     const updateById = jest.fn().mockImplementation(async (id, changes) => ({ ...conversation, ...changes }));
     const setGeneratedTitleIfNew = jest.fn().mockImplementation(async (id, title) => ({ ...conversation, title }));
+    const setGeneratedTitleIfNew = jest.fn().mockImplementation(async (id, title) => ({ ...conversation, title }));
     const create = jest.fn().mockImplementation(async (conversationId, role, content) => {
         const message = { id: messages.length + 1, role, content, createdAt: new Date() };
         messages.unshift(message);
@@ -25,17 +26,21 @@ function setup(title = 'New Chat') {
     });
     const set = jest.fn();
     const ai = { generate, generateStream: undefined as undefined | (() => AsyncIterable<any>) };
+    const ai = { generate, generateStream: undefined as undefined | (() => AsyncIterable<any>) };
     const getEntryAnalysisByTagsAndUserId = jest.fn().mockResolvedValue([]);
     const dependencies = [
         { get: () => undefined },
         { create: async () => conversation, findByIdAndUserId: async () => conversation, updateById, setGeneratedTitleIfNew },
+        { create: async () => conversation, findByIdAndUserId: async () => conversation, updateById, setGeneratedTitleIfNew },
         { create, findRecentByConversationId },
+        ai,
         ai,
         { updateSummary: async () => {} },
         { getAllFacts: async () => [] },
         { get: async () => null, set },
         { getEntryAnalysisByTagsAndUserId },
     ] as unknown as ConstructorParameters<typeof ChatService>;
+    return { service: new ChatService(...dependencies), generate, ai, updateById, setGeneratedTitleIfNew, findRecentByConversationId,
     return { service: new ChatService(...dependencies), generate, ai, updateById, setGeneratedTitleIfNew, findRecentByConversationId,
         set, getEntryAnalysisByTagsAndUserId };
 }
