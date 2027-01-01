@@ -172,7 +172,8 @@ export class InsightGenerationService
                 | null = null;
             let recoverableError: Error | null = null;
 
-            for (let attempt = 1; attempt <= 2; attempt++) {
+            // Provider retries transient failures. The persisted run controls subsequent attempts.
+            for (let attempt = 1; attempt <= 1; attempt++) {
                 try {
                     aiResult = await this.aiGenerator.generate({
                         messages: [
@@ -199,7 +200,7 @@ export class InsightGenerationService
                         error instanceof Error
                             ? error
                             : new Error('AI_GENERATION_FAILED');
-                    if (attempt < 2) {
+                    if (attempt < 1) {
                         await this.wait(250 * attempt);
                     }
                 }

@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
-import { setTimeout as delay } from 'node:timers/promises';
 
 import type {
     IAICompletionRequest,
@@ -18,6 +17,7 @@ import type {
 import type { IAITextGenerator } from '../interfaces/ai-text-generator.interface';
 import { parseModelProfiles, resolveModelSettings } from './openrouter-model-profile';
 import { EmptyAIResponseError } from './empty-ai-response.error';
+import { withAIRetry } from './ai-retry-policy';
 
 const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
@@ -253,62 +253,53 @@ export class OpenRouterAIService implements IAITextGenerator {
     }
 
     private async createCompletion(request: IAICompletionRequest) {
-        const create = (model: string) => this.getClient().chat.completions.create({
+        const signal = AbortSignal.timeout(60_000);
+        const create = (model: string, requestSignal: AbortSignal) => this.getClient().chat.completions.create({
             ...this.requestParameters(request, model),
             stream: request.stream ?? false,
             ...(request.options?.responseFormat?.type === 'json_schema' ? {
                 provider: { require_parameters: true },
                 plugins: [{ id: 'response-healing' }],
             } : {}),
-        });
+        }, { signal: requestSignal });
         try {
-            return { response: await create(this.model), requestedModel: this.model };
+            const response = await withAIRetry(s => create(this.model, s), {
+                shouldRetry: error => !(request.options?.usageOperation === 'journal.analysis' && this.fallbackModel && this.isUpstreamRateLimit(error)),
+                signal, onRetry: ms => this.logger.warn(`Retrying ${request.options?.usageOperation ?? 'generation'} in ${ms}ms.`),
+            });
+            return { response, requestedModel: this.model };
         } catch (error: unknown) {
             if (request.options?.usageOperation !== 'journal.analysis' || !this.fallbackModel ||
                 !this.isUpstreamRateLimit(error)) {
                 throw error;
             }
             this.logger.warn(`Journal analysis model ${this.model} is rate-limited upstream; trying configured fallback ${this.fallbackModel}.`);
-            return { response: await create(this.fallbackModel), requestedModel: this.fallbackModel };
+            return { response: await create(this.fallbackModel, signal), requestedModel: this.fallbackModel };
         }
     }
 
     private async openStream(request: IAIStreamRequest, signal?: AbortSignal) {
-        const create = (model = this.model) => this.getClient().chat.completions.create({
+        const deadline = AbortSignal.timeout(60_000);
+        const streamSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+        const create = (model: string, requestSignal?: AbortSignal) => this.getClient().chat.completions.create({
             ...this.requestParameters(request, model),
             stream: request.stream,
             stream_options: { include_usage: true },
-        }, { signal });
+        }, { signal: requestSignal });
         try {
-            return { stream: await create(), requestedModel: this.model };
+            const stream = await withAIRetry(s => create(this.model, s), {
+                shouldRetry: error => !(request.options?.usageOperation === 'chat.reply' && this.fallbackModel && this.isUpstreamRateLimit(error)),
+                signal: streamSignal, onRetry: ms => this.logger.warn(`Stream startup retry in ${ms}ms.`),
+            });
+            return { stream, requestedModel: this.model };
         } catch (error: unknown) {
             if (!signal?.aborted && request.options?.usageOperation === 'chat.reply' && this.fallbackModel &&
                 this.isUpstreamRateLimit(error)) {
                 this.logger.warn(`Chat model ${this.model} is rate-limited upstream; trying configured fallback ${this.fallbackModel}.`);
-                return { stream: await create(this.fallbackModel), requestedModel: this.fallbackModel };
+                return { stream: await create(this.fallbackModel, streamSignal), requestedModel: this.fallbackModel };
             }
-            const retryDelay = this.rateLimitRetryDelay(error);
-            if (retryDelay === undefined || signal?.aborted) throw error;
-            this.logger.warn(`AI stream rate-limited before output; retrying once in ${retryDelay}ms.`);
-            await delay(retryDelay, undefined, { signal });
-            return { stream: await create(), requestedModel: this.model };
+            throw error;
         }
-    }
-
-    private rateLimitRetryDelay(error: unknown): number | undefined {
-        if (!error || typeof error !== 'object') return undefined;
-        const { status, headers, error: body } = error as OpenRouterErrorDetails;
-        if (status !== 429) return undefined;
-        const source = body?.metadata?.limit_source;
-        if (source && source !== 'upstream_provider_shared_pool' && source !== 'openrouter_free_tier_per_minute') {
-            return undefined;
-        }
-        const retryAfter = headers?.get?.('retry-after');
-        const seconds = retryAfter == null ? body?.metadata?.retry_after_seconds : Number(retryAfter);
-        const retryMs = seconds == null
-            ? (source === 'openrouter_free_tier_per_minute' ? Infinity : 1000)
-            : Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter ?? '') - Date.now();
-        return Number.isFinite(retryMs) && retryMs <= 3000 ? Math.max(retryMs, 250) : undefined;
     }
 
     private requestParameters(request: IAIGenerationRequest, model = this.model) {
