@@ -6,6 +6,15 @@ import type { IUserRepository } from "src/core/repositories/interface/user-repo.
 
 @Injectable()
 export class UserRepository implements IUserRepository {
+    async deleteById(userId: number): Promise<void> {
+        await this._prisma.$transaction([
+            this._prisma.aIUsageRecord.updateMany({
+                where: { userId },
+                data: { userId: null, conversationId: null },
+            }),
+            this._prisma.user.delete({ where: { id: userId } }),
+        ]);
+    }
     constructor(
         private readonly _prisma: PrismaService,
     ) { }

@@ -10,6 +10,8 @@ import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from 'src/core/decorators/public.decorator';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
 import { ACCESS_TOKEN_UTILITY } from 'src/core/tokens/utility.token';
+import { USER_REPOSITORY } from 'src/core/tokens/repository.token';
+import type { IUserRepository } from 'src/core/repositories/interface/user-repo.interface';
 import { RedisService } from 'src/core/config/redis/redis.service';
 
 import type { Request } from 'express';
@@ -29,6 +31,8 @@ export class AccessTokenGuard implements CanActivate {
         @Inject(ACCESS_TOKEN_UTILITY)
         private readonly _accessTokenUtility: IAccessTokenUtility,
         private readonly _redisService: RedisService,
+        @Inject(USER_REPOSITORY)
+        private readonly _users: IUserRepository,
     ) { }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -68,6 +72,10 @@ export class AccessTokenGuard implements CanActivate {
 
         const sessionUserId = await this._redisService.get(`refresh:${payload.sid}`);
         if (!sessionUserId || Number(sessionUserId) !== Number(payload.sub)) {
+            throw new UnauthorizedException(ErrorMessagesEnum.InvalidAccessToken);
+        }
+        const user = await this._users.findById(Number(payload.sub));
+        if (!user?.isActive) {
             throw new UnauthorizedException(ErrorMessagesEnum.InvalidAccessToken);
         }
 

@@ -3,6 +3,7 @@ import { IClientUserResponse } from "src/core/interfaces/user.interface";
 import type { LoginPayloadDto, OtpVerifyPayloadDto, RegisterPayloadDto } from "src/modules/auth/dto/auth.dto";
 
 export interface IAuthService {
+    deleteAccount(userId: number, password: string): Promise<void>;
     registerAccount(registerPayload: RegisterPayloadDto): Promise<IResponse<IClientUserResponse>>;
     validateLoginPayload(loginPayload: LoginPayloadDto): Promise<IResponse<IClientUserResponse>>;
     logout(refreshToken?: string): Promise<void>;

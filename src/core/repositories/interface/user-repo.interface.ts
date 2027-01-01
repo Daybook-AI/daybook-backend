@@ -6,4 +6,5 @@ export interface IUserRepository {
     findById(id: number): Promise<User | null>;
     findByEmail(email: string): Promise<User | null>;
     updatePasswordById(userId: number, passwordHash: string): Promise<User | null>;
+    deleteById(userId: number): Promise<void>;
 }
