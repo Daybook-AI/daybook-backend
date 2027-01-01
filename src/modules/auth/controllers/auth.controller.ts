@@ -14,13 +14,16 @@ import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
 import { AppConstants } from 'src/core/common/constants';
 import { Throttle } from '@nestjs/throttler';
 import { ResponseStatus } from 'src/core/enums/response-status.enum';
+import { LoginRateLimitGuard, LoginRequest } from '../login-rate-limit.guard';
+import { RedisService } from 'src/core/config/redis/redis.service';
 
 @Controller('auth')
 export class AuthController {
 
     constructor(
         @Inject(AUTH_SERVICE)
-        private readonly _authService: IAuthService
+        private readonly _authService: IAuthService,
+        private readonly redis: RedisService,
     ) { }
 
     private _cookieOptions(): CookieOptions {
@@ -78,10 +81,12 @@ export class AuthController {
 
     @Public()
     @Post('login')
-    @Throttle({ default: { limit: 5, ttl: 15 * 60 * 1000 } })
+    @Throttle({ default: { limit: 60, ttl: 15 * 60 * 1000 } })
+    @UseGuards(LoginRateLimitGuard)
     async userLogin(
         @Body() loginPayload: LoginPayloadDto,
-        @Res({ passthrough: true }) res: Response):
+        @Res({ passthrough: true }) res: Response,
+        @Req() req: LoginRequest):
         Promise<IResponse<IClientUserResponse>> {
         const response = await this._authService.validateLoginPayload(loginPayload);
 
@@ -93,6 +98,9 @@ export class AuthController {
 
         if (response.status === 'success') {
             await this._setTokensToCookie(Number(user.id), user.email, res);
+            if (req.loginRateLimitKey) {
+                await this.redis.releaseRateLimitAttempt(req.loginRateLimitKey).catch(() => undefined);
+            }
         }
 
         return response;
