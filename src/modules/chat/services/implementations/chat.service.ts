@@ -460,6 +460,7 @@ export class ChatService implements IChatService {
         }
 
         const trimmedReply = fullText.trim();
+        if (signal?.aborted) return;
         if (!trimmedReply) {
             if (signal?.aborted) {
                 return;
@@ -473,7 +474,7 @@ export class ChatService implements IChatService {
             trimmedReply,
         );
 
-        let finalConversation = conversation;
+        const finalConversation = conversation;
         const stages: IChatUsageStage[] = [
             usageStage('tags', tagGeneration),
             usageStage('reply', {
@@ -483,25 +484,6 @@ export class ChatService implements IChatService {
                 usage: { ...streamUsage, totalTokens: streamUsage?.totalTokens ?? streamTotalTokens },
             }),
         ];
-        if (!conversation.title || conversation.title === 'New Chat') {
-            const generated = await this._generateConversationTitle(
-                userMessage.content,
-                trimmedReply,
-                conversation.id,
-            );
-            stages.push(generated.usage);
-            const updated = await this._chatConversationRepository.updateById(
-                conversation.id,
-                { title: generated.title },
-            );
-            if (updated) {
-                finalConversation = updated;
-                if (!signal?.aborted) {
-                    emit({ event: 'title', data: { conversation: finalConversation } });
-                }
-            }
-        }
-
         this._conversationSummaryService.updateSummary(conversation.id)
             .catch((err) => console.log('Failed to update conversation summary', err));
 
@@ -524,6 +506,19 @@ export class ChatService implements IChatService {
                     },
                 },
             });
+        }
+
+        // The saved reply is complete. Finish the title even if the client disconnects.
+        if (conversation.title === 'New Chat') {
+            try {
+                const generated = await this._generateConversationTitle(userMessage.content, trimmedReply, conversation.id);
+                const updated = await this._chatConversationRepository.setGeneratedTitleIfNew(conversation.id, generated.title);
+                if (updated && !signal?.aborted) {
+                    emit({ event: 'title', data: { conversation: updated } });
+                }
+            } catch (error) {
+                this.logger.warn(`Failed to save title for conversation ${conversation.id}`);
+            }
         }
     }
 

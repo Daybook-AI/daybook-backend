@@ -112,6 +112,14 @@ export class ChatConversationRepository
         });
     }
 
+    async setGeneratedTitleIfNew(id: number, title: string): Promise<ChatConversation | null> {
+        const result = await this._prisma.chatConversation.updateMany({
+            where: { id, title: 'New Chat' },
+            data: { title },
+        });
+        return result.count === 1 ? this.findById(id) : null;
+    }
+
     async updateById(id: number, updateData: Partial<ChatConversation>): Promise<ChatConversation | null> {
         return this._prisma.chatConversation.update({
             where:{id},
