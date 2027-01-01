@@ -13,7 +13,6 @@ function setup(title = 'New Chat') {
     ];
     const updateById = jest.fn().mockImplementation(async (id, changes) => ({ ...conversation, ...changes }));
     const setGeneratedTitleIfNew = jest.fn().mockImplementation(async (id, title) => ({ ...conversation, title }));
-    const setGeneratedTitleIfNew = jest.fn().mockImplementation(async (id, title) => ({ ...conversation, title }));
     const create = jest.fn().mockImplementation(async (conversationId, role, content) => {
         const message = { id: messages.length + 1, role, content, createdAt: new Date() };
         messages.unshift(message);
@@ -26,14 +25,11 @@ function setup(title = 'New Chat') {
     });
     const set = jest.fn();
     const ai = { generate, generateStream: undefined as undefined | (() => AsyncIterable<any>) };
-    const ai = { generate, generateStream: undefined as undefined | (() => AsyncIterable<any>) };
     const getEntryAnalysisByTagsAndUserId = jest.fn().mockResolvedValue([]);
     const dependencies = [
         { get: () => undefined },
         { create: async () => conversation, findByIdAndUserId: async () => conversation, updateById, setGeneratedTitleIfNew },
-        { create: async () => conversation, findByIdAndUserId: async () => conversation, updateById, setGeneratedTitleIfNew },
         { create, findRecentByConversationId },
-        ai,
         ai,
         { updateSummary: async () => {} },
         { getAllFacts: async () => [] },
@@ -41,11 +37,31 @@ function setup(title = 'New Chat') {
         { getEntryAnalysisByTagsAndUserId },
     ] as unknown as ConstructorParameters<typeof ChatService>;
     return { service: new ChatService(...dependencies), generate, ai, updateById, setGeneratedTitleIfNew, findRecentByConversationId,
-    return { service: new ChatService(...dependencies), generate, ai, updateById, setGeneratedTitleIfNew, findRecentByConversationId,
         set, getEntryAnalysisByTagsAndUserId };
 }
 
 describe('ChatService', () => {
+    it.each([
+        ['new greeting', 'New Chat', 'Hello', 3],
+        ['existing follow-up', 'Study plan', 'What next?', 2],
+        ['repeated message', 'Study plan', 'Hello', 2],
+        ['journal question', 'Study plan', 'How was my week?', 2],
+    ])('counts provider calls for %s', async (_case, title, content, expected) => {
+        const { service, generate } = setup(title);
+        generate.mockImplementation(async request => {
+            switch (request.options.usageOperation) {
+                case 'chat.tags': return { content: '{"tags":[]}' };
+                case 'chat.title': return { content: 'Generated title' };
+                default: return { content: 'A reply.', model: 'fixture' };
+            }
+        });
+        await service.sendMessageStream(7, content, 21, () => {});
+        expect(generate).toHaveBeenCalledTimes(expected as number);
+        expect(generate.mock.calls.map(([request]) => request.options.usageOperation)).toEqual(
+            title === 'New Chat' ? ['chat.tags', 'chat.reply', 'chat.title'] : ['chat.tags', 'chat.reply'],
+        );
+    });
+
     it('completes the reply before emitting the generated title', async () => {
         const { service, generate, ai } = setup();
         ai.generateStream = async function* () {
