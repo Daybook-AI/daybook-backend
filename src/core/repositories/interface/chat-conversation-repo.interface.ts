@@ -2,6 +2,7 @@ import { ChatConversation } from "generated/prisma/client";
 
 
 export interface IChatConversationRepository {
+    setGeneratedTitleIfNew(id: number, title: string): Promise<ChatConversation | null>;
     create(userId: number, title?: string): Promise<ChatConversation>;
 
     findById(id: number): Promise<ChatConversation | null>;

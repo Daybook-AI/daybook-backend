@@ -12,6 +12,7 @@ function setup(title = 'New Chat') {
         { id: 1, role: ChatRole.USER, content: 'I only have two days left.', createdAt: new Date() },
     ];
     const updateById = jest.fn().mockImplementation(async (id, changes) => ({ ...conversation, ...changes }));
+    const setGeneratedTitleIfNew = jest.fn().mockImplementation(async (id, title) => ({ ...conversation, title }));
     const create = jest.fn().mockImplementation(async (conversationId, role, content) => {
         const message = { id: messages.length + 1, role, content, createdAt: new Date() };
         messages.unshift(message);
@@ -23,22 +24,71 @@ function setup(title = 'New Chat') {
         content: JSON.stringify({ message: 'Start with the most important topics.', title: 'Exam Study Plan' }),
     });
     const set = jest.fn();
+    const ai = { generate, generateStream: undefined as undefined | (() => AsyncIterable<any>) };
     const getEntryAnalysisByTagsAndUserId = jest.fn().mockResolvedValue([]);
     const dependencies = [
         { get: () => undefined },
-        { create: async () => conversation, findByIdAndUserId: async () => conversation, updateById },
+        { create: async () => conversation, findByIdAndUserId: async () => conversation, updateById, setGeneratedTitleIfNew },
         { create, findRecentByConversationId },
-        { generate },
+        ai,
         { updateSummary: async () => {} },
         { getAllFacts: async () => [] },
         { get: async () => null, set },
         { getEntryAnalysisByTagsAndUserId },
     ] as unknown as ConstructorParameters<typeof ChatService>;
-    return { service: new ChatService(...dependencies), generate, updateById, findRecentByConversationId,
+    return { service: new ChatService(...dependencies), generate, ai, updateById, setGeneratedTitleIfNew, findRecentByConversationId,
         set, getEntryAnalysisByTagsAndUserId };
 }
 
 describe('ChatService', () => {
+    it('streams the reply before title generation completes, then emits title and done', async () => {
+        const { service, generate, ai } = setup();
+        ai.generateStream = async function* () {
+            yield { type: 'delta', text: 'Start with ' };
+            yield { type: 'delta', text: 'practice.' };
+            yield { type: 'done', model: 'fixture' };
+        };
+        let finishTitle!: (value: { content: string; model: string }) => void;
+        let titleStarted!: () => void;
+        const started = new Promise<void>(resolve => { titleStarted = resolve; });
+        generate
+            .mockResolvedValueOnce({ content: '{"tags":[]}' })
+            .mockImplementationOnce(() => {
+                titleStarted();
+                return new Promise(resolve => { finishTitle = resolve; });
+            });
+        const events: string[] = [];
+        const running = service.sendMessageStream(7, 'Help me study.', null, event => events.push(event.event));
+        await started;
+        expect(events).toEqual(['meta', 'delta', 'delta', 'done']);
+        finishTitle({ content: 'Study Practice', model: 'fixture' });
+        await running;
+        expect(events).toEqual(['meta', 'delta', 'delta', 'done', 'title']);
+        expect(generate.mock.calls[1][0].options.usageOperation).toBe('chat.title');
+    });
+
+    it('preserves an existing title during streaming without requesting a new title', async () => {
+        const { service, generate, updateById } = setup('My title');
+        generate.mockResolvedValueOnce({ content: '{"tags":[]}' })
+            .mockResolvedValueOnce({ content: 'A reply.', model: 'fixture' });
+        const events: string[] = [];
+        await service.sendMessageStream(7, 'Hello', 21, event => events.push(event.event));
+        expect(events).toEqual(['meta', 'delta', 'done']);
+        expect(generate).toHaveBeenCalledTimes(2);
+        expect(updateById).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the user text when streaming title generation fails', async () => {
+        const { service, generate, setGeneratedTitleIfNew } = setup();
+        generate.mockResolvedValueOnce({ content: '{"tags":[]}' })
+            .mockResolvedValueOnce({ content: 'A reply.', model: 'fixture' })
+            .mockRejectedValueOnce(new Error('Provider unavailable'));
+        const events: string[] = [];
+        await service.sendMessageStream(7, 'Help me study.\nMore detail', null, event => events.push(event.event));
+        expect(setGeneratedTitleIfNew).toHaveBeenCalledWith(21, 'Help me study.');
+        expect(events).toEqual(['meta', 'delta', 'done', 'title']);
+    });
+
     it('uses the generated title for a new chat and looks up validated themes', async () => {
         const { service, generate, updateById, getEntryAnalysisByTagsAndUserId } = setup();
         generate.mockResolvedValueOnce({ content: '{"tags":["education"]}' });
