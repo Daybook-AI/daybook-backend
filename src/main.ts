@@ -2,11 +2,11 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
-import morgan from 'morgan';
 import { RequestLoggerInterceptor } from 'src/core/interceptors/request-logger.interface';
+import { StructuredLogger } from 'src/core/logging/structured-logger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { logger: new StructuredLogger() });
   const origins = (process.env.FRONTEND_ORIGINS ?? '')
     .split(',')
     .map((origin) => origin.trim())
@@ -26,7 +26,6 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
 
-  app.use(morgan('dev'));
   app.useGlobalInterceptors(
     new RequestLoggerInterceptor()
   );

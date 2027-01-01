@@ -1,3 +1,7 @@
+## Logging and observability
+
+See [Grafana Loki setup and logging operations](observability/README.md).
+
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
@@ -20,6 +24,17 @@
 </p>
   <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
   [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+
+## Demo account
+
+Use the shared demo account on the configured development database.
+
+| Field | Value |
+| --- | --- |
+| Email | `daybook-demo-mycsywxp@example.com` |
+| Password | `73113bfdba65cb2eaA1!` |
+
+The account contains 28 synthetic journals, four active insights and two resolved insights. Demo analyses and insights include curated fixtures. Use this account only for review and avoid adding private information.
 
 ## Description
 

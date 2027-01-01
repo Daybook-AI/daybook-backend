@@ -60,8 +60,7 @@ export class UserMemoryService implements IUserMemoryService {
         try {
             return this._parseFactsResponse(response.content);
         } catch (error) {
-            this.logger.error(`Failed to parse AI response as JSON: ${error instanceof Error ? error.message : 'Unknown error'}`);
-            this.logger.debug(`Raw response: ${response.content}`);
+            this.logger.error('Failed to parse AI response as JSON');
 
             // Fallback: attempt to extract facts from partial/truncated response
             return this._extractFactsFromPartialResponse(response.content);

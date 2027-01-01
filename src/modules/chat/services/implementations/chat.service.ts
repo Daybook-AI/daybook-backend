@@ -328,7 +328,7 @@ export class ChatService implements IChatService {
         }
 
         this._conversationSummaryService.updateSummary(conversation.id)
-            .catch(err => console.log('Failed to update conversation summary', err));
+            .catch(() => this.logger.warn('Failed to update conversation summary'));
 
         const usage = aggregateChatUsage([usageStage('tags', tagGeneration), usageStage('reply', response)]);
 
@@ -490,7 +490,7 @@ export class ChatService implements IChatService {
             }),
         ];
         this._conversationSummaryService.updateSummary(conversation.id)
-            .catch((err) => console.log('Failed to update conversation summary', err));
+            .catch(() => this.logger.warn('Failed to update conversation summary'));
 
         const usage = aggregateChatUsage(stages);
 
