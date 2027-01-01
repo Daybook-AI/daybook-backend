@@ -3,11 +3,11 @@ import { AppModule } from './app.module';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { RequestLoggerInterceptor } from 'src/core/interceptors/request-logger.interface';
-import { StructuredLogger } from 'src/core/logging/structured-logger';
+import { structuredLogger } from 'src/core/logging/structured-logger';
 import { csrfOriginMiddleware, parseAllowedOrigins } from 'src/core/security/csrf-origin.middleware';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { logger: new StructuredLogger() });
+  const app = await NestFactory.create(AppModule, { logger: structuredLogger });
   const origins = parseAllowedOrigins(process.env.FRONTEND_ORIGINS ?? '');
 
   app.enableCors({

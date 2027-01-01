@@ -1,14 +1,15 @@
 import { LoggerService } from '@nestjs/common';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import type { LogLevel, LogRecord } from './log-record';
 
-type Level = 'info' | 'warn' | 'error' | 'debug' | 'verbose' | 'fatal';
+type Level = LogLevel;
 
 // Avoid serializing arbitrary objects, request bodies, error stacks and provider responses.
 export class StructuredLogger implements LoggerService {
-    private readonly directory = resolve(process.env.LOG_DIRECTORY ?? 'logs');
-    private readonly filesEnabled = process.env.LOG_FILES_ENABLED !== 'false';
-    private readonly debugEnabled = process.env.LOG_DEBUG_ENABLED === 'true';
+    private get directory() { return resolve(process.env.LOG_DIRECTORY ?? 'logs'); }
+    private get filesEnabled() { return process.env.LOG_FILES_ENABLED !== 'false'; }
+    private get debugEnabled() { return process.env.LOG_DEBUG_ENABLED === 'true'; }
 
     log(message: unknown, ...params: unknown[]) { this.write('info', message, params); }
     warn(message: unknown, ...params: unknown[]) { this.write('warn', message, params); }
@@ -31,7 +32,9 @@ export class StructuredLogger implements LoggerService {
             durationMs: typeof http.durationMs === 'number' ? http.durationMs : undefined,
         } : undefined;
         const msg = typeof message === 'string' ? redact(message) : message instanceof Error ? message.name : 'Application event';
-        const line = JSON.stringify({ timestamp, level, service: 'daybook-backend', environment: process.env.NODE_ENV ?? 'development', context, message: safeHttp ? 'HTTP request' : msg, http: safeHttp }) + '\n';
+        const record: LogRecord = { timestamp, level, service: 'daybook-backend', environment: process.env.NODE_ENV ?? 'development',
+            context: typeof context === 'string' ? context : undefined, message: safeHttp ? 'HTTP request' : msg, http: safeHttp };
+        const line = JSON.stringify(record) + '\n';
         (level === 'error' || level === 'fatal' ? process.stderr : process.stdout).write(line);
         if (!this.filesEnabled) return;
         try {
@@ -47,6 +50,8 @@ export class StructuredLogger implements LoggerService {
         }
     }
 }
+
+export const structuredLogger = new StructuredLogger();
 
 export function redact(value: string): string {
     return value

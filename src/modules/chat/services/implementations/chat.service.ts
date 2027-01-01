@@ -1,4 +1,5 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException, } from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { BadRequestException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 
 import { ChatConversation, ChatMessage } from 'generated/prisma/client';
 import { ChatRole } from 'generated/prisma/enums';
@@ -37,7 +38,7 @@ import { aggregateChatUsage, usageStage } from './chat-usage';
 
 @Injectable()
 export class ChatService implements IChatService {
-    private readonly logger = new Logger(ChatService.name);
+    private readonly logger = new AppLogger(ChatService.name);
     private readonly CHAT_HISTORY_LIMIT: number;
 
     constructor(

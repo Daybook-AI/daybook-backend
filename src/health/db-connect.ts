@@ -12,6 +12,12 @@ export class HealthController {
         private readonly ai: OpenRouterAIService,
     ) { }
 
+    @Get('live')
+    @Header('Cache-Control', 'no-store')
+    liveness() {
+        return { status: 'up' };
+    }
+
     @Get('ai')
     @Header('Cache-Control', 'no-store')
     async checkAI() {

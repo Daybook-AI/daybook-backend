@@ -1,10 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
 import type { IAIGenerationRequest, IAIUsage } from './interfaces/ai-completion.types';
 
 @Injectable()
 export class AIUsageRecorder {
-    private readonly logger = new Logger(AIUsageRecorder.name);
+    private readonly logger = new AppLogger(AIUsageRecorder.name);
 
     constructor(private readonly prisma: PrismaService) {}
 

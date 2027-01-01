@@ -1,4 +1,5 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { IResponse } from 'src/core/common/interface';
 import { ErrorMessagesEnum } from 'src/core/enums/errors.enum';
 import { SuccessMessagesEnum } from 'src/core/enums/success.enum';
@@ -15,7 +16,7 @@ import { ResponseStatus } from 'src/core/enums/response-status.enum';
 
 @Injectable()
 export class JournalService implements IJournalService {
-    private readonly logger = new Logger(JournalService.name);
+    private readonly logger = new AppLogger(JournalService.name);
     constructor(
         @Inject(JOURNAL_REPOSITORY)
         private readonly _journalRepository: IJournalRepository,

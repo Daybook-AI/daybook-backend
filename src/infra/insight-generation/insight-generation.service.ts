@@ -1,10 +1,5 @@
-import {
-    Inject,
-    Injectable,
-    Logger,
-    OnApplicationBootstrap,
-    OnModuleDestroy,
-} from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Inject, Injectable, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from 'src/core/config/prisma/prisma.service';
 import { IAITextGenerator } from 'src/infra/ai/interfaces/ai-text-generator.interface';
@@ -33,7 +28,7 @@ export class InsightGenerationService
 {
     private retryTimer?: NodeJS.Timeout;
     private polling = false;
-    private readonly logger = new Logger(
+    private readonly logger = new AppLogger(
         InsightGenerationService.name,
     );
 

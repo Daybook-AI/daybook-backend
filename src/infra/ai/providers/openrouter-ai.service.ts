@@ -1,9 +1,5 @@
-import {
-    Injectable,
-    Logger,
-    Optional,
-    ServiceUnavailableException,
-} from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 
@@ -21,6 +17,7 @@ import { EmptyAIResponseError } from './empty-ai-response.error';
 import { withAIRetry } from './ai-retry-policy';
 import { AIProviderUnavailableError } from './ai-provider-unavailable.error';
 import { AIUsageRecorder } from '../ai-usage-recorder';
+import { MonitoringTelemetry } from 'src/monitoring/monitoring-telemetry.service';
 
 const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
@@ -43,7 +40,7 @@ interface OpenRouterErrorDetails {
 
 @Injectable()
 export class OpenRouterAIService implements IAITextGenerator {
-    private readonly logger = new Logger(OpenRouterAIService.name);
+    private readonly logger = new AppLogger(OpenRouterAIService.name);
     private client?: OpenAI;
     private readonly model: string;
     private readonly fallbackModel?: string;
@@ -53,7 +50,11 @@ export class OpenRouterAIService implements IAITextGenerator {
     private healthCache?: { available: boolean; expiresAt: number };
     private generationUnavailableUntil = 0;
 
-    constructor(private readonly configService: ConfigService, @Optional() private readonly usageRecorder?: AIUsageRecorder) {
+    constructor(
+        private readonly configService: ConfigService,
+        @Optional() private readonly usageRecorder?: AIUsageRecorder,
+        @Optional() private readonly monitoring?: MonitoringTelemetry,
+    ) {
         this.model =
             this.configService.get<string>('OPENROUTER_MODEL') || DEFAULT_MODEL;
         const fallback = this.configService.get<string>('OPENROUTER_CHAT_FALLBACK_MODEL')?.trim();
@@ -119,6 +120,7 @@ export class OpenRouterAIService implements IAITextGenerator {
     }
 
     private recordGenerationFailure(error: unknown, operation?: string): void {
+        this.monitoring?.record(operation, false);
         if (error instanceof EmptyAIResponseError) return;
         const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
         const source = (error as OpenRouterErrorDetails | null)?.error?.metadata?.limit_source;
@@ -133,6 +135,7 @@ export class OpenRouterAIService implements IAITextGenerator {
     }
 
     private recordGenerationSuccess(operation?: string): void {
+        this.monitoring?.record(operation, true);
         if (this.isBackgroundOperation(operation)) return;
         this.generationUnavailableUntil = 0;
         this.healthCache = { available: true, expiresAt: Date.now() + 60_000 };

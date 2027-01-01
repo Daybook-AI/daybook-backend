@@ -1,11 +1,12 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Injectable } from "@nestjs/common";
 import { RedisService } from "src/core/config/redis/redis.service";
 import { ITagCacheService } from "src/infra/tag-cache/tag-cache.interface";
 import { normalizeForCache } from "src/infra/tag-cache/tag-cache.util";
 
 @Injectable()
 export class TagCacheService implements ITagCacheService {
-    private readonly logger = new Logger(TagCacheService.name);
+    private readonly logger = new AppLogger(TagCacheService.name);
     private readonly localCache = new Map<string, { tags: string[]; expires: number }>();
     private readonly LOCAL_MAX = 10_000;
     private readonly LOCAL_TTL = 300_000;

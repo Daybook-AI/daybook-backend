@@ -1,4 +1,5 @@
-import { Injectable, Inject, Logger, InternalServerErrorException, } from '@nestjs/common';
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Injectable, Inject, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { ChatRole } from 'generated/prisma/enums';
@@ -26,7 +27,7 @@ export class ConversationSummaryService implements IConversationSummaryService {
     private readonly MAX_UPDATE_ATTEMPTS: number;
 
 
-    private readonly logger = new Logger(
+    private readonly logger = new AppLogger(
         ConversationSummaryService.name,
     );
 

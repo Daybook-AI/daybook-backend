@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { AppLogger } from 'src/core/logging/app-logger';
+import { Inject, Injectable } from "@nestjs/common";
 import { Journal } from "generated/prisma/browser";
 import { IUserMemoryProfileRepository } from "src/core/repositories/interface/user-memory-repo.interface";
 import { USER_MEMORY_PROFILE_REPOSITORY } from "src/core/tokens/repository.token";
@@ -12,7 +13,7 @@ import { AIMessageRole } from "src/core/enums/ai-message-role.enum";
 
 @Injectable()
 export class UserMemoryService implements IUserMemoryService {
-    private readonly logger = new Logger(UserMemoryService.name);
+    private readonly logger = new AppLogger(UserMemoryService.name);
 
     constructor(
         @Inject(AI_TEXT_GENERATOR)
