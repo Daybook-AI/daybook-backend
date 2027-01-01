@@ -96,6 +96,7 @@ export class ConversationSummaryService implements IConversationSummaryService {
                         content: m.content
                     })),
                     conversationId,
+                    conversation.userId,
                 );
 
                 // Append new notes to the existing summary.
@@ -109,7 +110,7 @@ export class ConversationSummaryService implements IConversationSummaryService {
                     this._getCharacterCount(updatedSummary)
                     >= this.SUMMARY_COMPRESSION_THRESHOLD
                 ) {
-                    updatedSummary = await this._compressSummary(updatedSummary, conversationId);
+                    updatedSummary = await this._compressSummary(updatedSummary, conversationId, conversation.userId);
                 }
 
                 // Never persist a summary exceeding the maximum.
@@ -175,6 +176,7 @@ export class ConversationSummaryService implements IConversationSummaryService {
             content: string;
         }[],
         conversationId: number,
+        userId: number,
     ): Promise<string> {
         const aiStart = Date.now();
 
@@ -215,6 +217,7 @@ export class ConversationSummaryService implements IConversationSummaryService {
                 temperature: 0.2,
                 maxTokens: this.SUMMARY_UPDATE_MAX_TOKENS,
                 usageOperation: 'chat.summary.update',
+                usageUserId: userId,
                 usageConversationId: conversationId,
             },
         });
@@ -251,7 +254,7 @@ export class ConversationSummaryService implements IConversationSummaryService {
         return `${existingSummary.trim()}\n${newSummary.trim()}`;
     }
 
-    private async _compressSummary(summary: string, conversationId: number): Promise<string> {
+    private async _compressSummary(summary: string, conversationId: number, userId: number): Promise<string> {
         const aiStart = Date.now();
 
         const prompt =
@@ -277,6 +280,7 @@ export class ConversationSummaryService implements IConversationSummaryService {
                 temperature: 0.1,
                 maxTokens: this.SUMMARY_COMPRESSION_MAX_TOKENS,
                 usageOperation: 'chat.summary.compress',
+                usageUserId: userId,
                 usageConversationId: conversationId,
             },
         });

@@ -248,7 +248,7 @@ export class ChatService implements IChatService {
 
         const userMemoryFacts = await this._userMemoryService.getAllFacts(userId) ?? [];
 
-        const tagGeneration = await this._generateTagsCurrentForMessage(userMessage.content, conversation.id);
+        const tagGeneration = await this._generateTagsCurrentForMessage(userMessage.content, conversation.id, userId);
         const tagsFromLastMessage = tagGeneration.tags;
         if (tagGeneration.cacheable !== false) await this._tagCacheService.set(userMessage.content, tagsFromLastMessage);
 
@@ -281,6 +281,7 @@ export class ChatService implements IChatService {
                 temperature: 0.7,
                 maxTokens: 1_000,
                 usageOperation: 'chat.reply',
+                usageUserId: userId,
                 usageConversationId: conversation.id,
             },
         });
@@ -396,7 +397,7 @@ export class ChatService implements IChatService {
                 this.CHAT_HISTORY_LIMIT,
             ),
             this._userMemoryService.getAllFacts(userId).then((facts) => facts ?? []),
-            this._generateTagsCurrentForMessage(userMessage.content, conversation.id),
+            this._generateTagsCurrentForMessage(userMessage.content, conversation.id, userId),
         ]);
 
         const history = recentMessages
@@ -435,7 +436,7 @@ export class ChatService implements IChatService {
                 { role: AIMessageRole.System, content: prompt },
                 { role: AIMessageRole.User, content: userMessage.content.toString() },
             ],
-            options: { temperature: 0.7, maxTokens: 1_000, usageOperation: 'chat.reply', usageConversationId: conversation.id },
+            options: { temperature: 0.7, maxTokens: 1_000, usageOperation: 'chat.reply', usageConversationId: conversation.id, usageUserId: userId },
         };
 
         if (this._aiTextGenerator.generateStream) {
@@ -516,7 +517,7 @@ export class ChatService implements IChatService {
         // The saved reply is complete. Finish the title even if the client disconnects.
         if (conversation.title === 'New Chat') {
             try {
-                const generated = await this._generateConversationTitle(userMessage.content, trimmedReply, conversation.id);
+                const generated = await this._generateConversationTitle(userMessage.content, trimmedReply, conversation.id, userId);
                 const updated = await this._chatConversationRepository.setGeneratedTitleIfNew(conversation.id, generated.title);
                 if (updated && !signal?.aborted) {
                     emit({ event: 'title', data: { conversation: updated } });
@@ -527,7 +528,7 @@ export class ChatService implements IChatService {
         }
     }
 
-    private async _generateConversationTitle(userText: string, assistantText: string, conversationId: number): Promise<{ title: string; usage: IChatUsageStage }> {
+    private async _generateConversationTitle(userText: string, assistantText: string, conversationId: number, userId: number): Promise<{ title: string; usage: IChatUsageStage }> {
         const fallbackTitle = userText
             .split(/\r?\n/, 1)[0]
             .trim()
@@ -543,7 +544,7 @@ export class ChatService implements IChatService {
                         content: `User: ${userText.slice(0, 300)}\nAssistant: ${assistantText.slice(0, 300)}`,
                     },
                 ],
-                options: { temperature: 0.3, maxTokens: 40, usageOperation: 'chat.title', usageConversationId: conversationId },
+                options: { temperature: 0.3, maxTokens: 40, usageOperation: 'chat.title', usageConversationId: conversationId, usageUserId: userId },
             });
 
             const cleaned = res.content
@@ -583,7 +584,7 @@ export class ChatService implements IChatService {
         }
     }
 
-    private async _generateTagsCurrentForMessage(text: string, conversationId: number): Promise<{
+    private async _generateTagsCurrentForMessage(text: string, conversationId: number, userId: number): Promise<{
         tags: string[];
         model?: string;
         inputTokens?: number;
@@ -610,6 +611,7 @@ export class ChatService implements IChatService {
                     temperature: 0.3,
                     maxTokens: 300,
                     usageOperation: 'chat.tags',
+                    usageUserId: userId,
                     usageConversationId: conversationId,
                     responseFormat: TAG_EXTRACTION_FORMAT,
                 },

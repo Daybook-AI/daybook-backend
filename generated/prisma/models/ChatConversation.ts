@@ -518,14 +518,6 @@ export type ChatConversationUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.ChatConversationScalarWhereInput | Prisma.ChatConversationScalarWhereInput[]
 }
 
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type ChatConversationCreateNestedOneWithoutChatMessagesInput = {
   create?: Prisma.XOR<Prisma.ChatConversationCreateWithoutChatMessagesInput, Prisma.ChatConversationUncheckedCreateWithoutChatMessagesInput>
   connectOrCreate?: Prisma.ChatConversationCreateOrConnectWithoutChatMessagesInput

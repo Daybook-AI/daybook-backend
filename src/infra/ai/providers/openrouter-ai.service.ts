@@ -1,6 +1,7 @@
 import {
     Injectable,
     Logger,
+    Optional,
     ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +20,7 @@ import { parseModelProfiles, resolveModelSettings } from './openrouter-model-pro
 import { EmptyAIResponseError } from './empty-ai-response.error';
 import { withAIRetry } from './ai-retry-policy';
 import { AIProviderUnavailableError } from './ai-provider-unavailable.error';
+import { AIUsageRecorder } from '../ai-usage-recorder';
 
 const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
@@ -51,7 +53,7 @@ export class OpenRouterAIService implements IAITextGenerator {
     private healthCache?: { available: boolean; expiresAt: number };
     private generationUnavailableUntil = 0;
 
-    constructor(private readonly configService: ConfigService) {
+    constructor(private readonly configService: ConfigService, @Optional() private readonly usageRecorder?: AIUsageRecorder) {
         this.model =
             this.configService.get<string>('OPENROUTER_MODEL') || DEFAULT_MODEL;
         const fallback = this.configService.get<string>('OPENROUTER_CHAT_FALLBACK_MODEL')?.trim();
@@ -141,7 +143,7 @@ export class OpenRouterAIService implements IAITextGenerator {
             const { response, requestedModel } = await this.createCompletion(request);
             const model = response.model || requestedModel;
             const usage = this.readUsage(response.usage);
-            this.logUsage(request, model, response.usage, usage);
+            await this.logUsage(request, model, response.usage, usage);
             const content = response.choices[0]?.message?.content;
 
             if (typeof content !== 'string' || !content.trim()) {
@@ -214,7 +216,7 @@ export class OpenRouterAIService implements IAITextGenerator {
             }
 
             const usage = this.readUsage(reportedUsage);
-            this.logUsage(request, resolvedModel, reportedUsage, usage);
+            await this.logUsage(request, resolvedModel, reportedUsage, usage);
             if (!emittedAnyText && !signal?.aborted) {
                 throw new EmptyAIResponseError(resolvedModel, inputTokens, outputTokens, usage, finishReason);
             }
@@ -324,8 +326,9 @@ export class OpenRouterAIService implements IAITextGenerator {
         };
     }
 
-    private logUsage(request: IAIGenerationRequest, model: string, raw?: OpenRouterUsage | null, usage?: IAIUsage): void {
+    private async logUsage(request: IAIGenerationRequest, model: string, raw?: OpenRouterUsage | null, usage?: IAIUsage): Promise<void> {
         if (!request.options?.usageOperation) return;
+        await this.usageRecorder?.record(request, model, raw?.prompt_tokens, raw?.completion_tokens, usage);
         this.logger.log(JSON.stringify({
             operation: request.options.usageOperation,
             conversationId: request.options.usageConversationId,

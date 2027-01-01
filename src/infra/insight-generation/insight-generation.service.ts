@@ -204,6 +204,7 @@ export class InsightGenerationService
                     temperature: 0.2,
                     maxTokens: this.getOutputTokenBudget(),
                     usageOperation: 'insight.generate',
+                    usageUserId: userId,
                     responseFormat: { type: 'json_object' },
                 },
             });

@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  AIUsageRecord: 'AIUsageRecord',
   Journal: 'Journal',
   EntryAnalysis: 'EntryAnalysis',
   ChatConversation: 'ChatConversation',
@@ -92,6 +93,25 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const AIUsageRecordScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  conversationId: 'conversationId',
+  operation: 'operation',
+  model: 'model',
+  inputTokens: 'inputTokens',
+  outputTokens: 'outputTokens',
+  totalTokens: 'totalTokens',
+  cachedInputTokens: 'cachedInputTokens',
+  cacheWriteTokens: 'cacheWriteTokens',
+  reasoningTokens: 'reasoningTokens',
+  costUsd: 'costUsd',
+  createdAt: 'createdAt'
+} as const
+
+export type AIUsageRecordScalarFieldEnum = (typeof AIUsageRecordScalarFieldEnum)[keyof typeof AIUsageRecordScalarFieldEnum]
 
 
 export const JournalScalarFieldEnum = {

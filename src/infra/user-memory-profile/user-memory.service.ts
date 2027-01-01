@@ -30,7 +30,7 @@ export class UserMemoryService implements IUserMemoryService {
             .replace('{existing_facts}', JSON.stringify(existingFacts?.facts ?? []))
             .replace('{journal_text}', plainText)
 
-        const mergedFacts = await this._extractAndMergeFacts(prompt);
+        const mergedFacts = await this._extractAndMergeFacts(prompt, userId);
 
         try {
             await this._userMemoryProfileRepository.updateFactsByUserId(userId, mergedFacts);
@@ -44,7 +44,7 @@ export class UserMemoryService implements IUserMemoryService {
         return userMemoryProfile?.facts ?? [];
     }
 
-    private async _extractAndMergeFacts(prompt: string): Promise<string[]> {
+    private async _extractAndMergeFacts(prompt: string, userId: number): Promise<string[]> {
         const messages: IAIMessage[] = [
             {
                 role: AIMessageRole.System,
@@ -54,7 +54,7 @@ export class UserMemoryService implements IUserMemoryService {
 
         const response = await this._aiTextGenerator.generate({
             messages,
-            options: { temperature: 0.1, maxTokens: 800, usageOperation: 'journal.memory' }
+            options: { temperature: 0.1, maxTokens: 800, usageOperation: 'journal.memory', usageUserId: userId }
         });
 
         try {
