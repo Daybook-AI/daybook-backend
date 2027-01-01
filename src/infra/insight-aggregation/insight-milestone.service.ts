@@ -223,6 +223,7 @@ export class InsightMilestoneService implements IInsightMilestoneService {
             userId,
             eligibility.snapshot.latestSuccessfulGenerationCheckpoint,
             triggerReason,
+            eligibility.snapshot.latestAnalysisCheckpoint,
         );
     }
 

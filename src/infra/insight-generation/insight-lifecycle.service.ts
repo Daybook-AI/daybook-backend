@@ -263,6 +263,7 @@ export class InsightLifecycleService {
                     userId: completion.userId,
                     status: GenerationStatus.PROCESSING,
                     workerId: completion.workerId,
+                    leaseExpiresAt: { gt: new Date() },
                 },
                 data: {
                     status: GenerationStatus.COMPLETED,

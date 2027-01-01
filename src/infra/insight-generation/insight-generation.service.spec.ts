@@ -5,6 +5,7 @@ import { InsightDecisionProcessor } from './insight-decision-processor';
 import { InsightGenerationService } from './insight-generation.service';
 import { InsightLifecycleService } from './insight-lifecycle.service';
 import { InsightResponseValidator } from './insight-response-validator';
+import { AIProviderUnavailableError } from 'src/infra/ai/providers/ai-provider-unavailable.error';
 
 describe('Insight generation retries', () => {
     beforeEach(() => {
@@ -25,6 +26,8 @@ describe('Insight generation retries', () => {
             maxAttempts: 2,
             nextRetryAt: null as Date | null,
             workerId: null as string | null,
+            leaseExpiresAt: null as Date | null,
+            createdAt: new Date(),
         };
         // Keep one shared row so competing scans can see the same snapshot
         // but conditional writes see the latest status and worker.
@@ -33,9 +36,11 @@ describe('Insight generation retries', () => {
             findMany: jest.fn(async ({ where }) => {
                 const ready = where.OR.some(filter =>
                     filter.status === run.status &&
-                    (filter.nextRetryAt
-                        ? run.nextRetryAt && run.nextRetryAt <= filter.nextRetryAt.lte
-                        : run.attemptCount > filter.attemptCount.gt),
+                    (!filter.nextRetryAt || (run.nextRetryAt && run.nextRetryAt <= filter.nextRetryAt.lte)) &&
+                    (!filter.createdAt || run.createdAt < filter.createdAt.lt) &&
+                    (!filter.leaseExpiresAt || (run.leaseExpiresAt && run.leaseExpiresAt < filter.leaseExpiresAt.lt)) &&
+                    (filter.attemptCount === undefined || (typeof filter.attemptCount === 'number'
+                        ? run.attemptCount === filter.attemptCount : run.attemptCount > filter.attemptCount.gt)),
                 );
                 return ready ? [{ ...run }] : [];
             }),
@@ -44,6 +49,8 @@ describe('Insight generation retries', () => {
                 if (where.id !== run.id || where.userId !== run.userId ||
                     where.status !== run.status ||
                     (where.workerId && where.workerId !== run.workerId) ||
+                    (where.leaseExpiresAt?.lt && (!run.leaseExpiresAt || run.leaseExpiresAt >= where.leaseExpiresAt.lt)) ||
+                    (where.leaseExpiresAt?.gt && (!run.leaseExpiresAt || run.leaseExpiresAt <= where.leaseExpiresAt.gt)) ||
                     (where.attemptCount && where.attemptCount !== run.attemptCount) ||
                     (where.nextRetryAt && (!run.nextRetryAt || run.nextRetryAt > where.nextRetryAt.lte))) {
                     return { count: 0 };
@@ -144,5 +151,42 @@ describe('Insight generation retries', () => {
             nextRetryAt: null,
         });
         expect(userInsightContext.upsert).not.toHaveBeenCalled();
+    });
+
+    it('does not call the provider again after the persisted attempt limit', async () => {
+        const { service, run, generate } = fixture();
+        run.status = GenerationStatus.RETRYING;
+        run.attemptCount = run.maxAttempts;
+        run.nextRetryAt = new Date();
+        await service.processDueRetries();
+        expect(generate).not.toHaveBeenCalled();
+        expect(run.status).toBe(GenerationStatus.FAILED);
+    });
+
+    it('does not repeatedly retry an exhausted quota without a reset time', async () => {
+        const { service, run, generate } = fixture();
+        generate.mockRejectedValueOnce(new AIProviderUnavailableError('quota'));
+        await service.processReservedRun(9, 7, 12);
+        expect(run).toMatchObject({ status: GenerationStatus.FAILED, nextRetryAt: null });
+    });
+
+    it('honors a provider retry delay', async () => {
+        const { service, run, generate } = fixture();
+        generate.mockRejectedValueOnce(new AIProviderUnavailableError('rate_limit', 60));
+        await service.processReservedRun(9, 7, 12);
+        expect(run).toMatchObject({ status: GenerationStatus.RETRYING, nextRetryAt: new Date(Date.now() + 60_000) });
+    });
+
+    it('recovers an expired worker lease once and fences the old worker', async () => {
+        const { service, worker, run, generate } = fixture();
+        run.status = GenerationStatus.PROCESSING;
+        run.workerId = 'expired-worker';
+        run.leaseExpiresAt = new Date(Date.now() - 1);
+        await Promise.all([service.processDueRetries(), worker().processDueRetries()]);
+        expect(run.status).toBe(GenerationStatus.RETRYING);
+        expect(run.workerId).toBeNull();
+        await Promise.all([service.processDueRetries(), worker().processDueRetries()]);
+        expect(run.status).toBe(GenerationStatus.COMPLETED);
+        expect(generate).toHaveBeenCalledTimes(1);
     });
 });

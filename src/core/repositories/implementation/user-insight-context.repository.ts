@@ -342,7 +342,7 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
         userId: number,
         inputCheckpoint: number,
         triggerReason: InsightGenerationTriggerReason,
-        workerId?: string,
+        latestAnalysisCheckpoint: number,
     ): Promise<InsightGenerationReservation> {
         try {
             const run = await this._prisma.$transaction(async (tx) => {
@@ -376,7 +376,7 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
                         triggerReason,
                         inputCheckpoint,
                         status: GenerationStatus.PENDING,
-                        workerId: workerId ?? null,
+                        idempotencyKey: `insight:${userId}:${latestAnalysisCheckpoint}`,
                     },
                 });
             });
@@ -412,23 +412,11 @@ export class UserInsightContextRepository implements IUserInsightContextReposito
     async recoverExpiredRuns(cutoff: Date): Promise<number> {
         const expiredResult = await this._prisma.insightGenerationRun.updateMany({
             where: {
-                status: {
-                    in: [
-                        GenerationStatus.PENDING,
-                        GenerationStatus.PROCESSING,
-                    ],
-                },
-                OR: [
-                    {
-                        status: GenerationStatus.PROCESSING,
-                        leaseExpiresAt: { lt: cutoff },
-                    },
-                    {
-                        status: GenerationStatus.PENDING,
-                        attemptCount: 1,
-                        createdAt: { lt: cutoff },
-                    },
-                ],
+                // Legacy runs without leases cannot be safely reclaimed. Leased runs
+                // and abandoned reservations are recovered by the generation worker.
+                status: GenerationStatus.PROCESSING,
+                leaseExpiresAt: null,
+                updatedAt: { lt: cutoff },
             },
             data: {
                 status: GenerationStatus.FAILED,

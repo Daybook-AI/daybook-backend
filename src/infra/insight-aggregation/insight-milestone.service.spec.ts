@@ -147,6 +147,7 @@ describe('InsightMilestoneService', () => {
             7,
             0,
             InsightGenerationTriggerReason.EntryAnalysisCompleted,
+            eligibility.snapshot.latestAnalysisCheckpoint,
         );
     });
 
