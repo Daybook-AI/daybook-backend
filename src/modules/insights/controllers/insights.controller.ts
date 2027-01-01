@@ -22,6 +22,11 @@ export class InsightsController {
     private readonly queryService: IInsightQueryService,
   ) {}
 
+  @Get('generation-status')
+  findGenerationState(@CurrentUser('sub') userId: number) {
+    return this.queryService.findGenerationState(Number(userId));
+  }
+
   @Get('history')
   findHistory(
     @CurrentUser('sub') userId: number,

@@ -5,8 +5,18 @@ import {
   InsightListItemDto,
   PaginatedInsightResponseDto,
 } from '../dtos/insight-response.dto';
+import type { GenerationStatus } from 'generated/prisma/enums';
+
+export interface InsightGenerationState {
+  id: number;
+  status: GenerationStatus;
+  attemptCount: number;
+  maxAttempts: number;
+  nextRetryAt: Date | null;
+}
 
 export interface IInsightQueryService {
+  findGenerationState(userId: number): Promise<InsightGenerationState | null>;
   findActive(
     userId: number,
     page: number,

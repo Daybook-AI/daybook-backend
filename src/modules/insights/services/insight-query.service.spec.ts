@@ -3,6 +3,16 @@ import { InsightStatus } from 'generated/prisma/enums';
 import { InsightQueryService } from './insight-query.service';
 
 describe('InsightQueryService', () => {
+  it('returns only safe generation state for the authenticated user', async () => {
+    const state = { id: 4, status: 'RETRYING', attemptCount: 1, maxAttempts: 2, nextRetryAt: new Date() };
+    const prisma = { insightGenerationRun: { findFirst: jest.fn().mockResolvedValue(state) } };
+    const service = new InsightQueryService(prisma as any);
+    await expect(service.findGenerationState(7)).resolves.toEqual(state);
+    expect(prisma.insightGenerationRun.findFirst).toHaveBeenCalledWith({
+      where: { userId: 7 }, orderBy: { id: 'desc' },
+      select: { id: true, status: true, attemptCount: true, maxAttempts: true, nextRetryAt: true },
+    });
+  });
   const insightRecord = {
     id: 30,
     title: 'Improved sleep routine',

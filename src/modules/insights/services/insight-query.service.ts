@@ -8,11 +8,19 @@ import {
   InsightListItemDto,
   PaginatedInsightResponseDto,
 } from '../dtos/insight-response.dto';
-import { IInsightQueryService } from '../interfaces/insight-query-service.interface';
+import { IInsightQueryService, InsightGenerationState } from '../interfaces/insight-query-service.interface';
 
 @Injectable()
 export class InsightQueryService implements IInsightQueryService {
   constructor(private readonly prisma: PrismaService) {}
+
+  findGenerationState(userId: number): Promise<InsightGenerationState | null> {
+    return this.prisma.insightGenerationRun.findFirst({
+      where: { userId },
+      orderBy: { id: 'desc' },
+      select: { id: true, status: true, attemptCount: true, maxAttempts: true, nextRetryAt: true },
+    });
+  }
 
   async findActive(
     userId: number,
